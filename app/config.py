@@ -16,9 +16,31 @@ def _load_dotenv(path: Path) -> None:
 ROOT = Path(__file__).resolve().parent.parent
 _load_dotenv(ROOT / ".env")
 
-DATA_DIR = Path(os.getenv("DATA_DIR", ROOT / "data"))
+
+def _resolve_data_dir() -> Path:
+    """Writable data directory.
+
+    On read-only deployment filesystems (e.g. Vercel's /var/task) the project
+    data dir cannot be created, so fall back to /tmp which is writable at
+    runtime. An explicit DATA_DIR environment variable is always respected.
+    """
+    requested = Path(os.getenv("DATA_DIR", ROOT / "data"))
+    try:
+        requested.mkdir(parents=True, exist_ok=True)
+        marker = requested / ".safqatek_write_test"
+        marker.touch()
+        marker.unlink()
+    except OSError:
+        requested = Path("/tmp") / "safqatek-data"
+        requested.mkdir(parents=True, exist_ok=True)
+    return requested
+
+
+DATA_DIR = _resolve_data_dir()
 UPLOAD_DIR = DATA_DIR / "uploads"
+CACHE_DIR = DATA_DIR / "cache"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DATA_DIR / 'safqatek.db'}")
 
