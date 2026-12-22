@@ -1,0 +1,5 @@
+{% macro badge(statut) -%}
+{%- set icons = {"Conforme": "✔", "Non conforme": "✖", "Manquant": "∅", "Expiré": "⌛", "À vérifier": "?"} -%}
+{%- set classes = {"Conforme": "ok", "Non conforme": "ko", "Manquant": "ko", "Expiré": "ko", "À vérifier": "check"} -%}
+<span class="badge {{ classes[statut] }}">{{ icons[statut] }} {{ statut }}</span>
+{%- endmacro %}

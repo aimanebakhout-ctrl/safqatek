@@ -1,0 +1,100 @@
+"""Quote and number verification (section 7.1). The LLM reads; the code compares."""
+import re
+import unicodedata
+
+from rapidfuzz import fuzz
+
+from . import config
+
+NEGATIONS = {"ne", "pas", "non", "aucun", "aucune", "sans", "ni", "jamais"}
+WORD_NUMBERS = {
+    "un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6,
+    "sept": 7, "huit": 8, "neuf": 9, "dix": 10,
+}
+_NUMBER = re.compile(r"\d+(?:[ .]\d{3}(?!\d))*(?:,\d+)?|\d+(?:\.\d+)?")
+
+
+def normalize(text: str) -> str:
+    """Lowercase, undo line-break hyphenation, drop punctuation but keep decimal marks."""
+    text = unicodedata.normalize("NFKC", text).lower()
+    text = re.sub(r"(\w)-\s*\n\s*(\w)", r"\1\2", text)
+    text = re.sub(r"(?<!\d)[.,]|[.,](?!\d)", " ", text)
+    text = re.sub(r"[^\w.,%]+", " ", text)
+    return " ".join(text.split())
+
+
+def to_number(raw: str) -> float:
+    raw = raw.replace(" ", "")
+    if "," in raw:
+        raw = raw.replace(".", "").replace(",", ".")
+    elif re.fullmatch(r"\d{1,3}(\.\d{3})+", raw):
+        raw = raw.replace(".", "")
+    return float(raw)
+
+
+def numbers(text: str) -> list[float]:
+    # PDF text often splits "500 000" across two lines.
+    text = " ".join(unicodedata.normalize("NFKC", text).split())
+    return [to_number(m) for m in _NUMBER.findall(text)]
+
+
+def parse_value(brut: str) -> float | None:
+    """Recompute a normalized value from the quoted text. None means ambiguous."""
+    text = normalize(brut)
+    found = numbers(brut)
+    if not found:
+        words = [WORD_NUMBERS[w] for w in text.split() if w in WORD_NUMBERS]
+        return float(words[0]) if len(set(words)) == 1 else None
+    if len(set(found)) != 1:
+        return None
+    value = found[0]
+    if re.search(r"\b(mdh|millions?)\b", text) or re.search(r"\dmdh\b", text):
+        value *= 1_000_000
+    elif re.search(r"\b(kdh|mille)\b", text):
+        value *= 1_000
+    return value
+
+
+def _contains_phrase(phrase: str, text: str) -> bool:
+    return f" {phrase} " in f" {text} "
+
+
+def verify_quote(extrait: str, page_text: str) -> bool:
+    quote, page = normalize(extrait), normalize(page_text)
+    if not quote or len(page) < len(quote) * 0.8:
+        return False
+    alignment = fuzz.partial_ratio_alignment(quote, page)
+    if alignment is None or alignment.score < config.FUZZY_MIN:
+        return False
+    # Every number must exist exactly on the page: "1,5" never validates "1,6".
+    page_numbers = set(numbers(page_text))
+    if any(n not in page_numbers for n in numbers(extrait)):
+        return False
+    # A fuzzy match must not add or lose a negation.
+    window = page[max(0, alignment.dest_start - 5): alignment.dest_end + 5]
+    quote_neg = {w for w in quote.split() if w in NEGATIONS}
+    page_neg = {w for w in window.split()[1:-1] if w in NEGATIONS}
+    exact = quote in page
+    return exact or quote_neg >= page_neg and all(_contains_phrase(w, window) for w in quote_neg)
+
+
+def verify_params(params: dict, extrait: str) -> tuple[dict, list[str]]:
+    """Keep numeric parameters only if their raw text is in the quote and re-parses."""
+    clean, rejected = {}, []
+    quote = normalize(extrait)
+    for name, value in params.items():
+        if value is None:
+            continue
+        if name in ("required_doc_type", "required_qualification"):
+            clean[name] = value
+            continue
+        brut = normalize(value["brut"])
+        computed = parse_value(value["brut"])
+        claimed = value.get("valeur")
+        if not brut or not _contains_phrase(brut, quote) or computed is None:
+            rejected.append(name)
+        elif claimed is not None and abs(claimed - computed) > 0.005:
+            rejected.append(name)
+        else:
+            clean[name] = {"brut": value["brut"], "valeur": computed}
+    return clean, rejected

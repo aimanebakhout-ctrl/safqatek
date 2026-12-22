@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<article>
+  <h2>Analyser un appel d'offres</h2>
+  <form action="/ui/tenders" method="post" enctype="multipart/form-data">
+    <input type="file" name="file" accept="application/pdf" required>
+    <button type="submit">Lancer l'analyse</button>
+  </form>
+</article>
+
+<h3>Analyses</h3>
+{% if tenders %}
+<div class="overflow-auto"><table>
+  <thead><tr><th>Référence</th><th>Objet</th><th>État</th><th></th></tr></thead>
+  <tbody>
+  {% for t in tenders %}
+    <tr>
+      <td><a href="/ui/tenders/{{ t.id }}">{{ t.reference or "Analyse " ~ t.id }}</a></td>
+      <td>{{ t.objet }}</td>
+      <td>{{ t.status }}</td>
+      <td>
+        <form action="/ui/tenders/{{ t.id }}/delete" method="post" class="inline">
+          <button class="secondary outline">Supprimer</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p>Aucune analyse pour le moment.</p>{% endif %}
+
+<h3>Profils PME</h3>
+<ul>
+  {% for p in profiles %}<li><a href="/ui/profiles/{{ p.id }}">{{ p.raison_sociale }}</a></li>{% endfor %}
+</ul>
+<p><a href="/ui/profiles/new" role="button" class="secondary">Nouveau profil</a></p>
+{% endblock %}

@@ -1,0 +1,16 @@
+:root, :root[data-theme="light"] { --pico-primary: #0b8f63; --pico-primary-background: #0b8f63; --pico-primary-hover: #087350;
+        --pico-primary-hover-background: #087350; --pico-font-size: 100%; --pico-primary-border: #0b8f63; --pico-primary-hover-border: #087350; }
+.brand { font-weight: 800; font-size: 1.4rem; color: #14213d; text-decoration: none; }
+.brand span { color: #0b8f63; }
+.badge { display: inline-block; padding: .1rem .5rem; border-radius: 4px; border: 1px solid; font-weight: 700; font-size: .85rem; }
+.badge.ok { color: #06603f; background: #e3f6ee; }
+.badge.ko { color: #9b1c1c; background: #fdeaea; }
+.badge.check { color: #7a4f01; background: #fff4d6; }
+.alert { border-left: 4px solid #9b1c1c; }
+.notice { border-left: 4px solid #c58a00; }
+.rejected { opacity: .55; }
+.inline { margin: 0; }
+.inline button { margin: 0; padding: .3rem .7rem; }
+.decision { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0; }
+.decision > * { margin: 0; width: auto; }
+.decision input { flex: 1; min-width: 12rem; }

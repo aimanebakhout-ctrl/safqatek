@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge %}
+{% block content %}
+<hgroup>
+  <h2>{{ tender.reference or "Analyse " ~ tender.id }}</h2>
+  <p>{{ tender.maitre_ouvrage }}{% if tender.objet %} — {{ tender.objet }}{% endif %}</p>
+</hgroup>
+
+{% if tender.status == "erreur" %}
+  <article class="alert"><strong>Échec de l'analyse.</strong> {{ tender.error }}</article>
+{% elif tender.status != "termine" %}
+  {% include "_progress.html" %}
+{% else %}
+  {% if tender.mode == "demo" %}
+    <article class="notice"><strong>Mode démo</strong> : extraction par mots-clés, sans LLM.
+    Des exigences peuvent manquer. Ne pas utiliser pour un vrai dossier.</article>
+  {% endif %}
+  <p>Date limite : <strong>{{ tender.date_limite.strftime("%d/%m/%Y %H:%M") if tender.date_limite else "à vérifier" }}</strong>
+     · {{ tender.requirements|length }} exigences · analyse en {{ tender.duration_s }} s</p>
+
+  <form action="/ui/tenders/{{ tender.id }}/check" method="post">
+    <fieldset role="group">
+      <select name="profile_id" aria-label="Profil PME">
+        {% for p in profiles %}
+        <option value="{{ p.id }}" {% if profile and p.id == profile.id %}selected{% endif %}>{{ p.raison_sociale }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">Vérifier la conformité</button>
+    </fieldset>
+  </form>
+
+  {% if profile %}
+    {% if alert %}<article class="alert">⚠ {{ alert }}</article>{% endif %}
+
+    <h3>Rapport d'écarts ({{ gaps|length }})</h3>
+    {% if gaps %}
+    <ul>
+      {% for c in gaps %}
+      <li>{{ badge(c.statut) }} <strong>{{ c.gravite }}</strong> — <a href="#ligne-{{ c.id }}">{{ c.requirement.texte }}</a><br>
+          <small>{{ actions[c.statut] }}</small></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p>Aucun écart détecté. Relire tout de même le dossier.</p>{% endif %}
+
+    <h3>Matrice de conformité</h3>
+    {% for c in checks %}
+    <article id="ligne-{{ c.id }}" {% if c.decision == "rejetee" %}class="rejected"{% endif %}>
+      <p>{{ badge(c.statut) }} <small>{{ c.requirement.categorie }} · {{ c.gravite }} · règle {{ c.rule }}
+         {% if c.decision %} · ligne {{ c.decision }}{% endif %}</small></p>
+      <p><strong>{{ c.requirement.texte }}</strong></p>
+      <p>{{ c.justification }}</p>
+      <details>
+        <summary>Source : page {{ c.requirement.page }}</summary>
+        <blockquote>{{ c.requirement.extrait_source or "Aucun extrait." }}</blockquote>
+        <a href="/tenders/{{ tender.id }}/page/{{ c.requirement.page }}" target="_blank" rel="noopener">Voir la page du PDF</a>
+      </details>
+      <form hx-post="/ui/checks/{{ c.id }}" hx-swap="none" class="decision">
+        <select name="statut" aria-label="Statut corrigé">
+          {% for s in ["Conforme", "Non conforme", "Manquant", "Expiré", "À vérifier"] %}
+          <option {% if s == c.statut %}selected{% endif %}>{{ s }}</option>
+          {% endfor %}
+        </select>
+        <input name="commentaire" placeholder="Commentaire (facultatif)" aria-label="Commentaire">
+        <button name="decision" value="confirmee">Confirmer</button>
+        <button name="decision" value="corrigee" class="secondary">Corriger</button>
+        <button name="decision" value="rejetee" class="secondary outline">Rejeter</button>
+      </form>
+    </article>
+    {% endfor %}
+
+    <h3>Trame du mémoire technique</h3>
+    {% for s in outline %}
+      <h5>{{ s.libelle }}{% if s.ponderation %} ({{ s.ponderation|int }} pts){% endif %}</h5>
+      <p>{{ s.amorce }}</p>
+    {% endfor %}
+
+    <h3>Journal des corrections</h3>
+    {% for c in corrections %}
+      <p><small>{{ c.horodatage.strftime("%d/%m/%Y %H:%M") }} UTC : {{ c.ancienne_valeur }} → {{ c.nouvelle_valeur }} {{ c.commentaire }}</small></p>
+    {% else %}<p><small>Aucune correction.</small></p>{% endfor %}
+
+    <p><a role="button" href="/tenders/{{ tender.id }}/export?profile_id={{ profile.id }}">Exporter en PDF</a></p>
+  {% endif %}
+{% endif %}
+{% endblock %}
