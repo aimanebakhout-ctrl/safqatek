@@ -116,7 +116,7 @@ def verify_params(params: dict, extrait: str) -> tuple[dict, list[str]]:
                 clean[name] = value
             continue
         if name == "caution_form":
-            if _contains_phrase(normalize(value), quote):
+            if caution_forms(value) and _contains_phrase(normalize(value), quote):
                 clean[name] = value
             else:
                 rejected.append(name)
@@ -165,3 +165,47 @@ def caution_forms(text: str) -> set[str]:
     patterns = {"caution bancaire": r"bancaire|personnelle et solidaire",
                 "chèque": r"ch[eè]que", "espèces": r"esp[eè]ces|num[eé]raire"}
     return {name for name, pattern in patterns.items() if re.search(pattern, text)}
+
+
+DOC_PATTERNS = {
+    "attestation_fiscale": r"(?:attestation|certificat)[^.;]{0,60}fiscale|situation fiscale",
+    "attestation_cnss": r"(?:attestation|certificat)[^.;]{0,60}cnss",
+    "registre_commerce": r"registre de commerce|registre du commerce",
+    "caution_provisoire": r"cautionnement provisoire|caution provisoire|caution personnelle et solidaire",
+}
+_DEPOSIT_AMOUNT = re.compile(
+    r"(\d[\d .]*(?:,\d+)?|\d[\d.]*)\s*\)?\s*(million\s+de\s+dirhams|mdh|millions?|dirhams?|dhs?|mad)\b",
+    re.I,
+)
+_FORM_PHRASES = ("caution bancaire", "caution personnelle et solidaire",
+                 "chèque certifié", "chèque", "espèces")
+
+
+def infer_doc_params(params: dict, quote: str) -> dict:
+    """Complete document/deposit parameters from a verified quote when the LLM left them implicit.
+
+    Only patterns actually present in the quote are used: the code compares, never invents.
+    """
+    out = dict(params)
+    low = normalize(quote)
+    kind = out.get("required_doc_type")
+    if not kind:
+        for name, pattern in DOC_PATTERNS.items():
+            if re.search(pattern, low):
+                out["required_doc_type"] = kind = name
+                break
+    if kind == "caution_provisoire":
+        if not out.get("caution_amount_mad"):
+            found = []
+            for raw, unit in _DEPOSIT_AMOUNT.findall(quote):
+                value = parse_value(f"{raw.strip()} {unit}")
+                if value is not None:
+                    found.append({"brut": f"{raw.strip()} {unit}", "valeur": value})
+            if len({item["valeur"] for item in found}) == 1:
+                out["caution_amount_mad"] = found[0]
+        if not out.get("caution_form"):
+            for phrase in _FORM_PHRASES:
+                if _contains_phrase(phrase, low):
+                    out["caution_form"] = phrase
+                    break
+    return out
