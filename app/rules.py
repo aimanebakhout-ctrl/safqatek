@@ -1,4 +1,5 @@
 """Deterministic rules R1-R7. Pure functions: (requirement, profile, context) -> Result."""
+import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
@@ -93,9 +94,20 @@ def rule_caution(req, profile, ctx: Context) -> Result:
                   severity(req), "R4")
 
 
+# A threshold written in the quote but absent from the parameters was missed by extraction.
+THRESHOLDS = {
+    "min_count": r"\b(au moins|minimum de) (\d+(?![\d .,]*(m?dh|dirhams|million))|deux|trois|quatre|cinq)\b",
+    "min_amount_mad": r"\d\s*(mdh|kdh|dh|dhs|dirhams|millions?)\b",
+    "max_age_years": r"derni[eè]res années",
+}
+
+
 def rule_references(req, profile, ctx: Context) -> Result:
     """R5: count, minimum amount and age of references."""
     params = req.structured_params
+    quote = getattr(req, "extrait_source", "").lower()
+    if any(name not in params and re.search(pattern, quote) for name, pattern in THRESHOLDS.items()):
+        return review(req, "Un seuil cité dans l'extrait n'a pas été extrait.", "R5")
     count = int(params.get("min_count", {}).get("valeur", 1))
     amount = params.get("min_amount_mad", {}).get("valeur", 0)
     age = params.get("max_age_years", {}).get("valeur")

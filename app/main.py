@@ -85,9 +85,8 @@ def ready_tender(session, tender_id):
 def checked(session, tender_id, profile_id):
     tender = ready_tender(session, tender_id)
     profile = get_or_404(session, models.CompanyProfile, profile_id)
-    checks = services.checks_for(session, tender.id, profile.id)
-    if not checks:
-        checks = services.run_checks(session, tender, profile)
+    # Always recompute so a profile change shows up; decided lines are kept.
+    checks = services.run_checks(session, tender, profile)
     return tender, profile, checks
 
 

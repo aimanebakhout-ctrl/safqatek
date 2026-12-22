@@ -1,6 +1,7 @@
 """Providers. They receive tender pages only: never any company profile data."""
 import json
 import re
+import time
 
 import httpx
 
@@ -19,6 +20,29 @@ Règles :
 - N'invente rien : omets un champ absent."""
 
 
+MAX_TRIES = 6
+MAX_WAIT_S = 90
+
+
+def post_with_retry(url: str, **kwargs) -> httpx.Response:
+    """Wait and retry on a per-minute rate limit (429). Longer limits are reported."""
+    for attempt in range(1, MAX_TRIES + 1):
+        response = httpx.post(url, **kwargs)
+        if response.status_code != 429 or attempt == MAX_TRIES:
+            break
+        try:
+            wait = float(response.headers.get("retry-after", 10))
+        except ValueError:
+            wait = 10.0
+        if wait > MAX_WAIT_S:
+            raise RuntimeError(f"Quota LLM épuisé : réessayer dans {wait / 60:.0f} min.")
+        time.sleep(wait)
+    if response.status_code == 413:
+        raise RuntimeError("Requête trop grande pour le quota LLM : réduire WINDOW_SIZE.")
+    response.raise_for_status()
+    return response
+
+
 class OpenAICompatible:
     name = "llm"
 
@@ -29,7 +53,7 @@ class OpenAICompatible:
             if page.image_b64:
                 url = f"data:image/png;base64,{page.image_b64}"
                 content.append({"type": "image_url", "image_url": {"url": url}})
-        response = httpx.post(
+        response = post_with_retry(
             f"{config.LLM_BASE_URL}/chat/completions",
             headers={"Authorization": f"Bearer {config.LLM_API_KEY}"},
             json={
@@ -43,7 +67,6 @@ class OpenAICompatible:
             },
             timeout=180,
         )
-        response.raise_for_status()
         return response.json()["choices"][0]["message"]["content"]
 
 

@@ -59,6 +59,23 @@ def _contains_phrase(phrase: str, text: str) -> bool:
     return f" {phrase} " in f" {text} "
 
 
+def _negated_context(quote: str, page_text: str) -> bool:
+    """True if every sentence holding the quote has a negation that the quote leaves out."""
+    sentences = [normalize(s) for s in re.split(r"(?<=[.;!?])\s+|\n\s*\n", page_text)]
+    sentences = [s for s in sentences if s]
+    kept = NEGATIONS & set(quote.split())
+    found = False
+    for end in range(len(sentences)):
+        for start in range(end, -1, -1):  # shortest run of sentences ending here
+            span = " ".join(sentences[start:end + 1])
+            if quote in span:
+                if NEGATIONS & set(span.split()) <= kept:
+                    return False
+                found = True
+                break
+    return found
+
+
 def verify_quote(extrait: str, page_text: str) -> bool:
     quote, page = normalize(extrait), normalize(page_text)
     if not quote or len(page) < len(quote) * 0.8:
@@ -74,8 +91,9 @@ def verify_quote(extrait: str, page_text: str) -> bool:
     window = page[max(0, alignment.dest_start - 5): alignment.dest_end + 5]
     quote_neg = {w for w in quote.split() if w in NEGATIONS}
     page_neg = {w for w in window.split()[1:-1] if w in NEGATIONS}
-    exact = quote in page
-    return exact or quote_neg >= page_neg and all(_contains_phrase(w, window) for w in quote_neg)
+    if quote in page:
+        return not _negated_context(quote, page_text)
+    return quote_neg >= page_neg and all(_contains_phrase(w, window) for w in quote_neg)
 
 
 def verify_params(params: dict, extrait: str) -> tuple[dict, list[str]]:
@@ -85,7 +103,16 @@ def verify_params(params: dict, extrait: str) -> tuple[dict, list[str]]:
     for name, value in params.items():
         if value is None:
             continue
-        if name in ("required_doc_type", "required_qualification"):
+        if name == "required_qualification":
+            level = normalize(str(value["classe"]))
+            sector = normalize(value.get("secteur", ""))
+            if (not level or not re.search(rf"\bclasse {re.escape(level)}\b", quote)
+                    or (sector and not _contains_phrase(sector, quote))):
+                rejected.append(name)
+            else:
+                clean[name] = value
+            continue
+        if name == "required_doc_type":
             clean[name] = value
             continue
         brut = normalize(value["brut"])
