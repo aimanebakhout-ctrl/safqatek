@@ -23,4 +23,9 @@
   </label>
   <button type="submit">Enregistrer</button>
 </form>
+{% if profile %}
+<form action="/ui/profiles/{{ profile.id }}/delete" method="post">
+  <button class="secondary outline">Supprimer ce profil</button>
+</form>
+{% endif %}
 {% endblock %}

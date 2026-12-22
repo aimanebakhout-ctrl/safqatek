@@ -79,7 +79,8 @@
       <p><small>{{ c.horodatage.strftime("%d/%m/%Y %H:%M") }} UTC : {{ c.ancienne_valeur }} → {{ c.nouvelle_valeur }} {{ c.commentaire }}</small></p>
     {% else %}<p><small>Aucune correction.</small></p>{% endfor %}
 
-    <p><a role="button" href="/tenders/{{ tender.id }}/export?profile_id={{ profile.id }}">Exporter en PDF</a></p>
+    <p><a role="button" href="/tenders/{{ tender.id }}/export?profile_id={{ profile.id }}">Exporter en PDF</a>
+       <a role="button" class="secondary" href="/tenders/{{ tender.id }}/export?profile_id={{ profile.id }}&amp;format=docx">Exporter en Word</a></p>
   {% endif %}
 {% endif %}
 {% endblock %}

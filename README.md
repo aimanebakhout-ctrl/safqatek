@@ -1,7 +1,7 @@
 # Safqatek
 
 Analyse d'appels d'offres publics marocains : lecture du PDF, matrice de conformité, rapport
-d'écarts, trame de mémoire et export PDF. **Le LLM extrait, le code vérifie, l'humain valide.**
+d'écarts, trame de mémoire et export PDF ou Word. **Le LLM extrait, le code vérifie, l'humain valide.**
 
 ## Démarrage avec Docker
 
@@ -36,6 +36,14 @@ LLM_MODEL=...
 ```
 Seul le texte (ou l'image) de l'appel d'offres est envoyé. Le profil PME n'est jamais transmis.
 
+## Mesurer et purger
+
+```bash
+python -m scripts.evaluate samples/cps_demo_fictif.pdf samples/verite_demo.json
+python -m scripts.purge --yes   # serveur arrêté
+```
+Les réponses du LLM sont gardées dans `data/cache` (`LLM_CACHE=true`) ; la purge les supprime.
+
 ## Organisation
 
 | Fichier | Rôle |
@@ -45,6 +53,7 @@ Seul le texte (ou l'image) de l'appel d'offres est envoyé. Le profil PME n'est 
 | `app/verification.py` | Extraits et nombres |
 | `app/rules.py` | Règles R1 à R7 |
 | `app/services.py`, `app/main.py` | Traitements, API REST, pages HTMX |
+| `docs/CONFORMITE.md` | Couverture du cahier des charges |
 | `docs/ROADMAP.md` | Ce qui reste à faire |
 
 Documentation interactive de l'API : http://localhost:8000/docs (nécessite Internet).
@@ -55,7 +64,6 @@ Documentation interactive de l'API : http://localhost:8000/docs (nécessite Inte
   (lecture du décret 2-22-431, **à confirmer** pour chaque règlement de consultation).
 - La trame du mémoire est remplie par le code, sans LLM, pour respecter la confidentialité.
 - Les documents et références se saisissent dans le formulaire de profil.
-- Export DOCX non réalisé.
 
 ## Avant toute utilisation réelle
 

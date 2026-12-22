@@ -1,0 +1,9 @@
+{
+  "requirements": [
+    {"page": 2, "mots": "attestation fiscale", "eliminatoire": false, "params": {"required_doc_type": "attestation_fiscale"}},
+    {"page": 2, "mots": "attestation de la CNSS", "eliminatoire": false, "params": {"required_doc_type": "attestation_cnss"}},
+    {"page": 2, "mots": "cautionnement provisoire", "eliminatoire": true, "params": {"caution_amount_mad": 20000}},
+    {"page": 3, "mots": "au moins 2 références", "eliminatoire": false, "params": {"min_count": 2, "min_amount_mad": 500000, "max_age_years": 5}},
+    {"page": 3, "mots": "formation des utilisateurs", "eliminatoire": false}
+  ]
+}

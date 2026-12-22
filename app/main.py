@@ -1,4 +1,5 @@
 """FastAPI application: JSON routes (section 9) and HTMX pages under /ui."""
+import logging
 import os
 import uuid
 from contextlib import asynccontextmanager
@@ -14,10 +15,13 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import config, db, ingestion, models, profiles, services
+from . import config, db, docx_export, ingestion, models, profiles, services
 from .schemas import CheckPatch, ProfileIn
 
 HERE = Path(__file__).parent
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)
+DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 templates = Jinja2Templates(directory=HERE / "templates")
 
 
@@ -125,6 +129,12 @@ def update_profile(profile_id: int, data: ProfileIn, session: Session = Depends(
     return profile_json(profiles.save_profile(session, data, profile))
 
 
+@app.delete("/profiles/{profile_id}", status_code=204)
+def delete_profile(profile_id: int, session: Session = Depends(db.get_db)):
+    session.delete(get_or_404(session, models.CompanyProfile, profile_id))
+    session.commit()
+
+
 @app.post("/tenders", status_code=202)
 async def create_tender(file: UploadFile, background: BackgroundTasks,
                         session: Session = Depends(db.get_db)):
@@ -184,11 +194,17 @@ def memo_outline(tender_id: int, profile_id: int, session: Session = Depends(db.
 @app.get("/tenders/{tender_id}/export")
 def export(tender_id: int, profile_id: int, format: str = "pdf",
            session: Session = Depends(db.get_db)):
-    if format != "pdf":
-        raise HTTPException(400, "Seul le format PDF est disponible dans cette version.")
+    if format not in ("pdf", "docx"):
+        raise HTTPException(400, "Format attendu : pdf ou docx.")
+    tender, profile, checks = checked(session, tender_id, profile_id)
+    if format == "docx":
+        content = docx_export.build(
+            tender, profile, checks, services.gaps(checks), services.alert(tender, checks),
+            services.outline(tender, profile))
+        return Response(content, media_type=DOCX_TYPE, headers={
+            "Content-Disposition": f'attachment; filename="safqatek_{tender.id}.docx"'})
     from weasyprint import HTML  # imported late: needs system libraries
 
-    tender, profile, checks = checked(session, tender_id, profile_id)
     html = templates.get_template("export.html").render(
         tender=tender, profile=profile, checks=checks, gaps=services.gaps(checks),
         actions=services.ACTIONS, alert=services.alert(tender, checks),
@@ -285,6 +301,12 @@ def ui_patch(check_id: int, decision: str = Form(), statut: str = Form(""),
 @app.post("/ui/tenders/{tender_id}/delete")
 def ui_delete(tender_id: int, session: Session = Depends(db.get_db)):
     delete_tender(tender_id, session)
+    return RedirectResponse("/", status_code=303)
+
+
+@app.post("/ui/profiles/{profile_id}/delete")
+def ui_delete_profile(profile_id: int, session: Session = Depends(db.get_db)):
+    delete_profile(profile_id, session)
     return RedirectResponse("/", status_code=303)
 
 

@@ -28,6 +28,10 @@ LLM_API_KEY = os.getenv("LLM_API_KEY", "")
 LLM_MODEL = os.getenv("LLM_MODEL", "")
 LLM_VISION = os.getenv("LLM_VISION", "false").lower() == "true"
 
+# Per-window cache of LLM answers: saves cost and replays a demo if the API is down.
+LLM_CACHE = os.getenv("LLM_CACHE", "true").lower() == "true"
+CACHE_DIR = DATA_DIR / "cache"
+
 OCR_LANGS = os.getenv("OCR_LANGS", "fra+ara")
 WINDOW_SIZE = int(os.getenv("WINDOW_SIZE", "5"))
 CONFIDENCE_MIN = float(os.getenv("CONFIDENCE_MIN", "0.6"))

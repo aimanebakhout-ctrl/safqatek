@@ -1,8 +1,10 @@
 """PDF to pages: native text when present, otherwise pre-processing and OCR."""
 import base64
 import io
+import logging
 from dataclasses import dataclass
 
+import numpy as np
 import pymupdf
 import pytesseract
 from PIL import Image, ImageFilter, ImageOps
@@ -11,6 +13,7 @@ from . import config
 
 MIN_NATIVE_CHARS = 80
 MAX_PAGES = 300
+log = logging.getLogger("safqatek")
 
 
 @dataclass
@@ -28,9 +31,33 @@ def render_page(path: str, num: int, dpi: int = 110) -> bytes:
         return doc[num - 1].get_pixmap(dpi=dpi).tobytes("png")
 
 
+def skew_angle(image: Image.Image) -> float:
+    """Angle that makes text lines the sharpest (projection profile), within 6 degrees."""
+    small = image.copy()
+    small.thumbnail((800, 800))
+    ink = Image.fromarray(((np.asarray(small) < 128) * 255).astype(np.uint8))
+
+    def sharpness(angle: float) -> float:
+        rows = np.asarray(ink.rotate(angle, fillcolor=0), dtype=float).sum(axis=1)
+        return float(np.square(np.diff(rows)).sum())
+
+    return max((a / 2 for a in range(-12, 13)), key=lambda a: (sharpness(a), -abs(a)))
+
+
+def adaptive_threshold(image: Image.Image, radius: int = 25, offset: int = 15) -> Image.Image:
+    """Black where a pixel is darker than its neighbourhood: copes with shadows and stamps."""
+    local = np.asarray(image.filter(ImageFilter.BoxBlur(radius)), dtype=np.int16)
+    pixels = np.asarray(image, dtype=np.int16)
+    return Image.fromarray(np.where(pixels < local - offset, 0, 255).astype(np.uint8))
+
+
 def preprocess(png: bytes) -> Image.Image:
     image = ImageOps.grayscale(Image.open(io.BytesIO(png)))
-    return ImageOps.autocontrast(image).filter(ImageFilter.MedianFilter(3))
+    image = ImageOps.autocontrast(image).filter(ImageFilter.MedianFilter(3))
+    angle = skew_angle(image)
+    if angle:
+        image = image.rotate(angle, expand=True, fillcolor=255, resample=Image.Resampling.BICUBIC)
+    return adaptive_threshold(image)
 
 
 def ocr(image: Image.Image) -> str:
@@ -60,4 +87,6 @@ def read_pdf(path: str) -> list[Page]:
             pages.append(Page(num, text, "image", base64.b64encode(png).decode()))
         else:
             pages.append(Page(num, text, "ocr"))
+    for page in pages:
+        log.info("page %s: method %s", page.num, page.method)
     return pages
