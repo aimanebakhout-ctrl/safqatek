@@ -29,17 +29,22 @@ def analyze(session_factory, tender_id: int) -> None:
 
         try:
             step("lecture", 10)
-            pages = ingestion.read_pdf(tender.source_pdf)
+            pages = ingestion.read_pdf(tender.source_pdf, lambda: step("OCR", 20))
             provider = llm.get_provider()
             tender.mode = provider.name
             step("extraction", 35)
             data = extraction.extract(
-                provider, pages, lambda done, total: step("extraction", 35 + 55 * done // total))
+                provider, pages, lambda done, total: step("extraction", 35 + 55 * done // total),
+                lambda: step("vérification des extraits", tender.progress))
             info = data["tender"]
             tender.reference = info.get("reference") or ""
             tender.maitre_ouvrage = info.get("maitre_ouvrage") or ""
             tender.objet = info.get("objet") or ""
-            tender.date_limite = extraction.parse_deadline(info.get("date_limite"))
+            # An unverified deadline is shown but never used by the rules.
+            deadline = data["champs"].get("date_limite", {})
+            tender.date_limite = (extraction.parse_deadline(deadline["valeur"])
+                                  if deadline.get("verifie") else None)
+            tender.header = {"champs": data["champs"], "extraits": data["extraits"]}
             tender.criteres = data["criteres"]
             tender.requirements = [models.Requirement(**r) for r in data["requirements"]]
             tender.duration_s = round(time.perf_counter() - started, 2)
@@ -53,7 +58,8 @@ def analyze(session_factory, tender_id: int) -> None:
 
 
 def context(tender) -> rules.Context:
-    return rules.Context(tender.date_limite, tender.reference)
+    field = (tender.header or {}).get("champs", {}).get("reference", {})
+    return rules.Context(tender.date_limite, tender.reference if field.get("verifie", True) else "")
 
 
 def run_checks(db, tender, profile) -> list[models.Check]:
@@ -90,6 +96,18 @@ def alert(tender, checks) -> str | None:
     return rules.rule_deadline(pairs, context(tender))
 
 
+def set_deadline(db, tender, value) -> None:
+    """A person read the source and gives the deadline."""
+    header = dict(tender.header or {})
+    fields = dict(header.get("champs", {}))
+    old = fields.get("date_limite", {})
+    fields["date_limite"] = {**old, "valeur": value.isoformat(timespec="minutes"),
+                             "verifie": True, "saisie_manuelle": True}
+    tender.header = {**header, "champs": fields}
+    tender.date_limite = value.replace(tzinfo=None)
+    db.commit()
+
+
 def patch_check(db, check, decision: str, statut: str | None, commentaire: str = ""):
     new_status = statut if decision == "corrigee" and statut else check.statut
     db.add(models.Correction(
@@ -121,5 +139,7 @@ def outline(tender, profile) -> list[dict]:
                     "À compléter : équipe affectée et matériel.")
         else:
             text = "À compléter : votre démarche pour ce critère."
+        if criterion.get("verifie") is False:
+            text += " (Critère à vérifier dans le dossier.)"
         sections.append({**criterion, "amorce": text})
     return sections

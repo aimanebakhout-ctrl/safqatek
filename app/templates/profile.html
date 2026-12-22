@@ -12,8 +12,8 @@
     <label>Effectif <input name="effectif" type="number" min="0" value="{{ values.effectif or 0 }}"></label>
   </div>
   <label>Documents, un par ligne
-    <textarea name="documents" rows="4" placeholder="type;date_emission;date_expiration;montant;forme;référence_AO">{{ values.documents }}</textarea>
-    <small>Types : attestation_fiscale, attestation_cnss, registre_commerce, caution_provisoire. Dates : AAAA-MM-JJ.</small>
+    <textarea name="documents" rows="4" placeholder="type;date_emission;date_expiration;montant;forme;référence_AO;fichier">{{ values.documents }}</textarea>
+    <small>Types : attestation_fiscale, attestation_cnss, registre_commerce, caution_provisoire. Dates : AAAA-MM-JJ. Forme de caution : bancaire, chèque ou espèces.</small>
   </label>
   <label>Références, une par ligne
     <textarea name="references" rows="4" placeholder="objet;montant_DH;année;client">{{ values.references }}</textarea>

@@ -57,6 +57,9 @@ def to_requirement(item, by_num: dict, in_window: set) -> dict:
     params, rejected = verification.verify_params(
         item.structured_params.model_dump(), item.source.extrait)
     return {
+        # None: image-only page, nothing independent to compare with.
+        "quote_found": None if page and page.method == "image" else bool(
+            page and verification.verify_quote(item.source.extrait, page.text)),
         "categorie": item.categorie,
         "texte": item.texte,
         "page": item.source.page,
@@ -96,20 +99,67 @@ def parse_deadline(value: str | None) -> datetime | None:
         return None
 
 
-def extract(provider, pages: list[Page], on_progress=lambda done, total: None) -> dict:
+HEADER_FIELDS = ("reference", "maitre_ouvrage", "objet", "date_limite")
+
+
+def quote_on_page(source, by_num: dict, in_window: set) -> bool:
+    page = by_num.get(source.page) if source and source.page in in_window else None
+    return bool(page and page.method != "image"
+                and verification.verify_quote(source.extrait, page.text))
+
+
+def header_field(name: str, value: str, source, by_num: dict, in_window: set) -> dict:
+    verified = quote_on_page(source, by_num, in_window)
+    if verified and name == "date_limite":
+        parsed = parse_deadline(value)
+        verified = bool(parsed) and verification.verify_deadline(parsed, source.extrait)
+    elif verified:
+        verified = f" {verification.normalize(value)} " in f" {verification.normalize(source.extrait)} "
+    return {"valeur": value, "page": source.page if source else None,
+            "extrait": source.extrait if source else "", "verifie": verified}
+
+
+def criterion_entry(criterion, by_num: dict, in_window: set) -> dict:
+    source, weight = criterion.source, criterion.ponderation
+    verified = (quote_on_page(source, by_num, in_window)
+                and verification.normalize(criterion.libelle) in verification.normalize(source.extrait)
+                and (weight is None or weight in verification.numbers(source.extrait)))
+    return {"libelle": criterion.libelle, "ponderation": weight, "verifie": bool(verified),
+            "page": source.page if source else None, "extrait": source.extrait if source else ""}
+
+
+def extract(provider, pages: list[Page], on_progress=lambda done, total: None,
+            on_verify=lambda: None) -> dict:
     by_num = {p.num: p for p in pages}
     tender: dict = {}
     criteria: dict = {}
     requirements: list[dict] = []
+    fields: dict = {}
+    conflicts: set = set()
     all_windows = windows(pages)
     for index, window in enumerate(all_windows, start=1):
         result = extract_window(provider, window)
-        for key, value in result.tender.model_dump().items():
-            if value and not tender.get(key):
-                tender[key] = value
-        for criterion in result.criteres_attribution:
-            criteria.setdefault(criterion.libelle.lower(), criterion.model_dump())
         in_window = {p.num for p in window}
+        info = result.tender
+        if info.caution_provisoire and not tender.get("caution_provisoire"):
+            tender["caution_provisoire"] = info.caution_provisoire.model_dump()
+        on_verify()
+        for name in HEADER_FIELDS:
+            value = getattr(info, name)
+            if not value:
+                continue
+            entry = header_field(name, value, getattr(info.sources, name), by_num, in_window)
+            known = fields.get(name)
+            if not known or (entry["verifie"] and not known["verifie"]):
+                fields[name] = entry
+            elif (entry["verifie"] and known["verifie"]
+                  and verification.normalize(value) != verification.normalize(known["valeur"])):
+                conflicts.add(name)
+        for criterion in result.criteres_attribution:
+            entry = criterion_entry(criterion, by_num, in_window)
+            known = criteria.get(criterion.libelle.lower())
+            if not known or (entry["verifie"] and not known["verifie"]):
+                criteria[criterion.libelle.lower()] = entry
         found = [to_requirement(i, by_num, in_window) for i in result.requirements]
         for requirement in retry_unverified(provider, window, found, by_num):
             duplicate = any(
@@ -122,8 +172,16 @@ def extract(provider, pages: list[Page], on_progress=lambda done, total: None) -
                 requirements.append(requirement)
         on_progress(index, len(all_windows))
 
+    checkable = [r["quote_found"] for r in requirements if r["quote_found"] is not None]
+    stats = {"total": len(checkable), "non_confirmes": checkable.count(False)}
+    for requirement in requirements:
+        del requirement["quote_found"]
     _add_caution(tender, requirements, pages)
-    return {"tender": tender, "requirements": requirements, "criteres": list(criteria.values())}
+    for name in conflicts:  # two different sourced values: a person decides
+        fields[name]["verifie"] = False
+    tender.update({name: entry["valeur"] for name, entry in fields.items()})
+    return {"tender": tender, "champs": fields, "extraits": stats,
+            "requirements": requirements, "criteres": list(criteria.values())}
 
 
 def _add_caution(tender: dict, requirements: list[dict], pages: list[Page]) -> None:

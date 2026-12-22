@@ -34,6 +34,7 @@ class Document(Base):
     montant: Mapped[float | None]  # caution only
     forme: Mapped[str | None]  # caution only
     tender_reference: Mapped[str | None]  # caution only
+    fichier: Mapped[str | None]  # name or path of the scanned document
 
 
 class Reference(Base):
@@ -54,6 +55,8 @@ class Tender(Base):
     objet: Mapped[str] = mapped_column(Text, default="")
     date_limite: Mapped[datetime | None]
     criteres: Mapped[list] = mapped_column(JSON, default=list)
+    # {"champs": {name: {valeur, page, extrait, verifie}}, "extraits": {total, non_confirmes}}
+    header: Mapped[dict] = mapped_column(JSON, default=dict)
     source_pdf: Mapped[str] = mapped_column(String(300))
     status: Mapped[str] = mapped_column(String(30), default="lecture")
     progress: Mapped[int] = mapped_column(default=0)

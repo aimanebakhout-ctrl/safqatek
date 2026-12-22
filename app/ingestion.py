@@ -66,7 +66,7 @@ def ocr(image: Image.Image) -> str:
     return pytesseract.image_to_string(image, lang=langs, timeout=60)
 
 
-def read_pdf(path: str) -> list[Page]:
+def read_pdf(path: str, on_ocr=lambda: None) -> list[Page]:
     pages: list[Page] = []
     with pymupdf.open(path) as doc:
         if doc.needs_pass:
@@ -78,6 +78,7 @@ def read_pdf(path: str) -> list[Page]:
         if len(text.strip()) >= MIN_NATIVE_CHARS:
             pages.append(Page(num, text, "natif"))
             continue
+        on_ocr()
         png = render_page(path, num, dpi=250)
         try:
             text = ocr(preprocess(png))

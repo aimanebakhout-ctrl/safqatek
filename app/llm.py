@@ -16,6 +16,8 @@ Réponds uniquement avec un objet JSON conforme à ce schéma JSON :
 Règles :
 - "extrait" est copié mot pour mot depuis la page indiquée.
 - "brut" est copié mot pour mot depuis "extrait" (ex. "1,5 MDH", "au moins 2", "5 dernières années").
+- Pour reference, maitre_ouvrage, objet, date_limite et chaque critère, donne "source" (page et extrait).
+- "caution_form" est copié mot pour mot depuis l'extrait de la caution.
 - required_doc_type : attestation_fiscale, attestation_cnss, registre_commerce ou caution_provisoire.
 - N'invente rien : omets un champ absent."""
 
@@ -82,9 +84,12 @@ class Demo:
         out = {"tender": {}, "requirements": [], "criteres_attribution": []}
         for page in pages:
             flat = " ".join(page.text.split())
-            self._tender(flat, out["tender"])
+            self._tender(flat, page.num, out["tender"])
             for label, weight in re.findall(r"Critère\s*:\s*([^:;.]+?)\s*:\s*(\d+)\s*(?:points|%)", flat):
-                out["criteres_attribution"].append({"libelle": label, "ponderation": float(weight)})
+                out["criteres_attribution"].append({
+                    "libelle": label, "ponderation": float(weight),
+                    "source": {"page": page.num, "extrait": f"Critère : {label} : {weight} points"}
+                    if f"Critère : {label} : {weight} points" in flat else None})
             for sentence in re.split(r"(?<=[.;])\s+(?=[A-ZÀ-Ü])", flat):
                 requirement = self._requirement(sentence.strip(), page.num)
                 if requirement:
@@ -92,7 +97,7 @@ class Demo:
         return json.dumps(out, ensure_ascii=False)
 
     @staticmethod
-    def _tender(text: str, tender: dict) -> None:
+    def _tender(text: str, page: int, tender: dict) -> None:
         patterns = {
             "reference": r"Appel d'offres(?: ouvert)? n[°o]\s*([\w/\-]+)",
             "maitre_ouvrage": r"Maître d'ouvrage\s*:\s*([^.]+)\.",
@@ -102,8 +107,10 @@ class Demo:
             match = re.search(pattern, text, re.I)
             if match and not tender.get(key):
                 tender[key] = match.group(1).strip()
+                tender.setdefault("sources", {})[key] = {"page": page, "extrait": match.group(0)}
         match = re.search(r"date limite[^0-9]{0,60}(\d{2})/(\d{2})/(\d{4})(?:\s*à\s*(\d{1,2})\s*h\s*(\d{2})?)?", text, re.I)
-        if match:
+        if match and not tender.get("date_limite"):
+            tender.setdefault("sources", {})["date_limite"] = {"page": page, "extrait": match.group(0)}
             day, month, year, hour, minute = match.groups()
             tender["date_limite"] = f"{year}-{month}-{day}T{int(hour or 0):02d}:{minute or '00'}"
 
@@ -125,6 +132,9 @@ class Demo:
             match = re.search(r"\d[\d .,]*\s*(?:MDH|DH|dirhams)", sentence, re.I)
             if match:
                 params["caution_amount_mad"] = {"brut": match.group(0)}
+            form = re.search(r"caution (?:personnelle et solidaire|bancaire)|chèque certifié|chèque|espèces", low)
+            if form:
+                params["caution_form"] = form.group(0)
         elif "référence" in low:
             category = "technique"
             for name, pattern in (

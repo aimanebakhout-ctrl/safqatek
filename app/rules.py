@@ -3,7 +3,7 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
-from . import config
+from . import config, verification
 
 # Under decree 2-22-431 these are asked from the bidder considered for award, must be
 # under one year old when produced, and are not part of the initial bid. CONFIRM per tender.
@@ -72,12 +72,16 @@ def rule_document(req, profile, ctx: Context) -> Result:
         if check_date - doc.date_emission >= timedelta(days=limit):
             return Result("Expiré", f"{label} délivrée le {doc.date_emission:%d/%m/%Y}, soit un an ou plus.",
                           gravity, "R3")
+    if doc.date_expiration and not at_award and not ctx.deadline:
+        return review(req, f"{label} : date limite non vérifiée, validité à contrôler.", "R3")
     note = " À revalider à la date où elle sera demandée." if at_award else ""
     return Result("Conforme", f"{label} présente et valide.{note}", gravity, "R2")
 
 
 def rule_caution(req, profile, ctx: Context) -> Result:
     """R4: amount and form of the provisional deposit for this tender."""
+    if not ctx.reference:
+        return review(req, "Référence de l'appel d'offres non vérifiée.", "R4")
     owned = [d for d in profile.documents
              if d.type == "caution_provisoire" and ctx.reference and d.tender_reference == ctx.reference]
     if not owned:
@@ -86,12 +90,33 @@ def rule_caution(req, profile, ctx: Context) -> Result:
     required = req.structured_params.get("caution_amount_mad")
     if not required:
         return review(req, "Montant exigé de la caution non identifié.", "R4")
-    best = max(d.montant or 0 for d in owned)
-    if best < required["valeur"]:
+    enough = [d for d in owned if (d.montant or 0) >= required["valeur"]]
+    if not enough:
+        best = max(d.montant or 0 for d in owned)
         return Result("Non conforme", f"Caution de {best:,.0f} DH pour {required['valeur']:,.0f} DH exigés.",
                       severity(req), "R4")
-    return Result("Conforme", f"Caution de {best:,.0f} DH. Vérifier la forme et le texte de l'original.",
-                  severity(req), "R4")
+    wanted = verification.caution_forms(req.structured_params.get("caution_form") or "")
+    quote = getattr(req, "extrait_source", "")
+    if not wanted:
+        if verification.caution_forms(quote):
+            return review(req, "Une forme de caution est citée mais n'a pas été extraite.", "R4")
+        return Result("Conforme", "Montant suffisant. Aucune forme exigée dans l'extrait.",
+                      severity(req), "R4")
+    held = [verification.caution_forms(getattr(d, "forme", "") or "") for d in enough]
+    if any(forms and forms <= wanted for forms in held):
+        return Result("Conforme", "Montant et forme conformes. Vérifier le texte de l'original.",
+                      severity(req), "R4")
+    if not all(held):
+        return review(req, "Forme de la caution du profil absente ou non reconnue.", "R4")
+    return Result("Non conforme", f"Forme exigée : {', '.join(sorted(wanted))}.", severity(req), "R4")
+
+
+# A threshold written in the quote but absent from the parameters was missed by extraction.
+THRESHOLDS = {
+    "min_count": r"\b(au moins|minimum de) (\d+(?![\d .,]*(m?dh|dirhams|million))|deux|trois|quatre|cinq)\b",
+    "min_amount_mad": r"\d\s*(mdh|kdh|dh|dhs|dirhams|millions?)\b",
+    "max_age_years": r"derni[eè]res années",
+}
 
 
 # A threshold written in the quote but absent from the parameters was missed by extraction.
@@ -149,7 +174,10 @@ def verify(req, profile, ctx: Context) -> Result:
         return rule_qualification(req, profile, ctx)
     if any(k in params for k in ("min_count", "min_amount_mad", "max_age_years")):
         return rule_references(req, profile, ctx)
-    return review(req, "Exigence à apprécier par une personne.")
+    result = review(req, "Exigence à apprécier par une personne.")
+    if not req.eliminatoire:
+        result.gravite = "mineur"
+    return result
 
 
 def rule_deadline(reqs_and_results, ctx: Context) -> str | None:

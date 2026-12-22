@@ -1,6 +1,7 @@
 """Quote and number verification (section 7.1). The LLM reads; the code compares."""
 import re
 import unicodedata
+from datetime import date, datetime
 
 from rapidfuzz import fuzz
 
@@ -11,6 +12,8 @@ WORD_NUMBERS = {
     "un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6,
     "sept": 7, "huit": 8, "neuf": 9, "dix": 10,
 }
+MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
+          "septembre", "octobre", "novembre", "décembre"]
 _NUMBER = re.compile(r"\d+(?:[ .]\d{3}(?!\d))*(?:,\d+)?|\d+(?:\.\d+)?")
 
 
@@ -112,6 +115,15 @@ def verify_params(params: dict, extrait: str) -> tuple[dict, list[str]]:
             else:
                 clean[name] = value
             continue
+<<<<<<< HEAD
+=======
+        if name == "caution_form":
+            if _contains_phrase(normalize(value), quote):
+                clean[name] = value
+            else:
+                rejected.append(name)
+            continue
+>>>>>>> fcff408 (add other step)
         if name == "required_doc_type":
             clean[name] = value
             continue
@@ -125,3 +137,34 @@ def verify_params(params: dict, extrait: str) -> tuple[dict, list[str]]:
         else:
             clean[name] = {"brut": value["brut"], "valeur": computed}
     return clean, rejected
+
+
+def dates_in(text: str) -> list[date]:
+    """French dates, written 15/02/2027, 15-02-2027 or 15 février 2027."""
+    text = " ".join(unicodedata.normalize("NFKC", text).lower().split())
+    found = [(y, m, d) for d, m, y in re.findall(r"\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b", text)]
+    for d, month, y in re.findall(rf"\b(\d{{1,2}})(?:er)? ({'|'.join(MONTHS)}) (\d{{4}})\b", text):
+        found.append((y, MONTHS.index(month) + 1, d))
+    result = []
+    for y, m, d in found:
+        try:
+            result.append(date(int(y), int(m), int(d)))
+        except ValueError:
+            continue
+    return result
+
+
+def verify_deadline(value: datetime, extrait: str) -> bool:
+    """The quote must hold exactly this date and, if it gives an hour, exactly this hour."""
+    if set(dates_in(extrait)) != {value.date()}:
+        return False
+    hours = {(int(h), int(m or 0)) for h, m in
+             re.findall(r"\b([01]?\d|2[0-3]) ?(?:h|heures?|:) ?([0-5]\d)?(?!\w)", extrait.lower())}
+    return hours == {(value.hour, value.minute)} if hours else (value.hour, value.minute) == (0, 0)
+
+
+def caution_forms(text: str) -> set[str]:
+    text = normalize(text)
+    patterns = {"caution bancaire": r"bancaire|personnelle et solidaire",
+                "chèque": r"ch[eè]que", "espèces": r"esp[eè]ces|num[eé]raire"}
+    return {name for name, pattern in patterns.items() if re.search(pattern, text)}

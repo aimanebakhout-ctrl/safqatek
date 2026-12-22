@@ -18,6 +18,38 @@
   <p>Date limite : <strong>{{ tender.date_limite.strftime("%d/%m/%Y %H:%M") if tender.date_limite else "à vérifier" }}</strong>
      · {{ tender.requirements|length }} exigences · analyse en {{ tender.duration_s }} s</p>
 
+  {% set champs = (tender.header or {}).get("champs", {}) %}
+  {% set stats = (tender.header or {}).get("extraits", {}) %}
+  {% if stats.get("total") %}
+  <p>Extraits non confirmés : {{ stats.non_confirmes }} / {{ stats.total }}
+     ({{ (100 * stats.non_confirmes / stats.total)|round(1) }} %)</p>
+  {% endif %}
+  <details {% if not tender.date_limite %}open{% endif %}>
+    <summary>Sources de l'en-tête et des critères</summary>
+    <ul>
+    {% for name, label in [("reference", "Référence"), ("maitre_ouvrage", "Maître d'ouvrage"),
+                           ("objet", "Objet"), ("date_limite", "Date limite")] %}
+      {% set f = champs.get(name) %}
+      <li><strong>{{ label }}</strong> : {% if f %}{{ f.valeur }}
+        {% if f.get("saisie_manuelle") %}(saisie manuelle){% elif f.verifie %}✔ vérifié{% else %}? à vérifier{% endif %}
+        {% if f.page %}· <a href="/tenders/{{ tender.id }}/page/{{ f.page }}" target="_blank" rel="noopener">page {{ f.page }}</a>
+        <br><small>{{ f.extrait }}</small>{% endif %}{% else %}non trouvé{% endif %}</li>
+    {% endfor %}
+    {% for c in tender.criteres %}
+      <li><strong>Critère</strong> : {{ c.libelle }} {% if c.get("verifie") %}✔ vérifié{% else %}? à vérifier{% endif %}
+        {% if c.get("page") %}· <a href="/tenders/{{ tender.id }}/page/{{ c.page }}" target="_blank" rel="noopener">page {{ c.page }}</a>{% endif %}</li>
+    {% endfor %}
+    </ul>
+    <form action="/ui/tenders/{{ tender.id }}/deadline" method="post">
+      {% if profile %}<input type="hidden" name="profile_id" value="{{ profile.id }}">{% endif %}
+      <fieldset role="group">
+        <input type="datetime-local" name="date_limite" required aria-label="Date limite"
+               value="{{ tender.date_limite.strftime('%Y-%m-%dT%H:%M') if tender.date_limite else '' }}">
+        <button type="submit">Corriger la date limite</button>
+      </fieldset>
+    </form>
+  </details>
+
   <form action="/ui/tenders/{{ tender.id }}/check" method="post">
     <fieldset role="group">
       <select name="profile_id" aria-label="Profil PME">

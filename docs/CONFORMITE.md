@@ -10,7 +10,10 @@ les validations sur de vrais dossiers restent à faire.
 | Upload, texte natif / OCR, redressement et seuillage adaptatif | Fait (testé sur scan propre incliné) |
 | Fenêtres avec chevauchement, schéma strict, dédoublonnage | Fait |
 | Nouvelle tentative si un extrait échoue (7.1) | Fait |
-| Vérification des extraits, nombres exacts | Fait |
+| Vérification des extraits, nombres et date limite exacts | Fait |
+| Sources de l'en-tête et des critères | Fait |
+| Forme de la caution (R4) | Fait pour bancaire, chèque, espèces |
+| Taux d'extraits non confirmés | Fait (application et `scripts/evaluate.py`) |
 | Règles R1 à R7, avec tests | Fait |
 | 2 profils de test, formulaire, suppression | Fait |
 | Matrice, écarts, validation humaine, journal | Fait |
@@ -20,6 +23,12 @@ les validations sur de vrais dossiers restent à faire.
 | Mesure | Chronomètre et `scripts/evaluate.py` (précision, rappel) |
 | Purge des données | `scripts/purge.py` |
 | Docker Compose | Écrit, **jamais construit** |
+
+## Choix à confirmer
+
+- Gravité « mineur » : exigence non éliminatoire sans règle automatique.
+- `fichier` enregistre le nom ou le chemin de la pièce, sans téléversement.
+- L'étape « règles » n'est pas dans la barre : les règles s'exécutent au choix du profil.
 
 ## Écarts volontaires
 

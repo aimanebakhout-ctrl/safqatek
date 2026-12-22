@@ -44,6 +44,13 @@ python -m scripts.purge --yes   # serveur arrêté
 ```
 Les réponses du LLM sont gardées dans `data/cache` (`LLM_CACHE=true`) ; la purge les supprime.
 
+## Répétition de la démo
+
+```bash
+python -m scripts.rehearse samples/cps_demo_fictif.pdf
+```
+Enchaîne 10 fois l'analyse, la matrice et les exports. Ne remplace pas la répétition à l'écran.
+
 ## Organisation
 
 | Fichier | Rôle |

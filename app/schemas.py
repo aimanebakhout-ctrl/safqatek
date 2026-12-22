@@ -1,5 +1,5 @@
 """Strict contract for LLM output (section 8 of the spec) and API input."""
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -24,6 +24,7 @@ class StructuredParams(Strict):
     min_count: Param | None = None
     max_age_years: Param | None = None
     caution_amount_mad: Param | None = None
+    caution_form: str | None = None
     required_doc_type: str | None = None
     required_qualification: Qualification | None = None
 
@@ -47,17 +48,26 @@ class Caution(Strict):
     forme: str | None = None
 
 
+class HeaderSources(Strict):
+    reference: Source | None = None
+    maitre_ouvrage: Source | None = None
+    objet: Source | None = None
+    date_limite: Source | None = None
+
+
 class TenderInfo(Strict):
     reference: str | None = None
     maitre_ouvrage: str | None = None
     objet: str | None = None
     date_limite: str | None = None
     caution_provisoire: Caution | None = None
+    sources: HeaderSources = HeaderSources()
 
 
 class Criterion(Strict):
     libelle: str
     ponderation: float | None = None
+    source: Source | None = None
 
 
 class Extraction(Strict):
@@ -73,6 +83,7 @@ class DocumentIn(Strict):
     montant: float | None = None
     forme: str | None = None
     tender_reference: str | None = None
+    fichier: str | None = None
 
 
 class ReferenceIn(Strict):
@@ -90,6 +101,10 @@ class ProfileIn(Strict):
     qualifications: list[Qualification] = []
     documents: list[DocumentIn] = []
     references: list[ReferenceIn] = []
+
+
+class DeadlineIn(Strict):
+    date_limite: datetime
 
 
 class CheckPatch(Strict):

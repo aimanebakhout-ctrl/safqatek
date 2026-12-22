@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import config, db, docx_export, ingestion, models, profiles, services
-from .schemas import CheckPatch, ProfileIn
+from .schemas import CheckPatch, DeadlineIn, ProfileIn
 
 HERE = Path(__file__).parent
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -35,6 +35,20 @@ async def lifespan(_app):
                 tender.status, tender.error = "erreur", "Analyse interrompue : relancer l'envoi."
         session.commit()
     yield
+    if os.getenv("PURGE_ON_EXIT", "false").lower() == "true":
+        purge_session()
+
+
+def purge_session() -> None:
+    """Remove uploaded PDFs, their analyses and real profiles. The LLM cache is kept."""
+    with db.SessionLocal() as session:
+        for tender in session.scalars(select(models.Tender)).all():
+            Path(tender.source_pdf).unlink(missing_ok=True)
+            session.delete(tender)
+        for profile in session.scalars(select(models.CompanyProfile)).all():
+            if not profile.profil_test:
+                session.delete(profile)
+        session.commit()
 
 
 app = FastAPI(title="Safqatek", version="0.1.0", lifespan=lifespan)
@@ -229,7 +243,31 @@ def delete_tender(tender_id: int, session: Session = Depends(db.get_db)):
     session.commit()
 
 
+@app.put("/tenders/{tender_id}/deadline")
+def put_deadline(tender_id: int, data: DeadlineIn, session: Session = Depends(db.get_db)):
+    tender = ready_tender(session, tender_id)
+    services.set_deadline(session, tender, data.date_limite)
+    return {"date_limite": tender.date_limite}
+
+
+@app.get("/tenders/{tender_id}/header")
+def tender_header(tender_id: int, session: Session = Depends(db.get_db)):
+    tender = ready_tender(session, tender_id)
+    return {**(tender.header or {}), "criteres": tender.criteres}
+
+
 # ---------- HTML pages ----------
+
+@app.post("/ui/tenders/{tender_id}/deadline")
+def ui_deadline(tender_id: int, date_limite: str = Form(), profile_id: int | None = Form(None),
+                session: Session = Depends(db.get_db)):
+    try:
+        data = DeadlineIn(date_limite=date_limite)
+    except ValidationError:
+        raise HTTPException(422, "Date invalide.")
+    put_deadline(tender_id, data, session)
+    query = f"?profile_id={profile_id}" if profile_id else ""
+    return RedirectResponse(f"/ui/tenders/{tender_id}{query}", status_code=303)
 
 def page(request: Request, name: str, **data) -> HTMLResponse:
     return templates.TemplateResponse(request, name, data)
@@ -322,7 +360,7 @@ def rows(text: str, names: list[str]) -> list[dict]:
     return result
 
 
-DOC_FIELDS = ["type", "date_emission", "date_expiration", "montant", "forme", "tender_reference"]
+DOC_FIELDS = ["type", "date_emission", "date_expiration", "montant", "forme", "tender_reference", "fichier"]
 REF_FIELDS = ["objet", "montant", "annee", "client"]
 QUAL_FIELDS = ["secteur", "classe"]
 

@@ -48,5 +48,9 @@ if __name__ == "__main__":
     provider = llm.get_provider()
     result = extraction.extract(provider, ingestion.read_pdf(sys.argv[1]))
     report = score(truth, result["requirements"])
+    stats = result["extraits"]
+    report["taux_extraits_non_confirmes"] = (
+        round(stats["non_confirmes"] / stats["total"], 3) if stats["total"] else 0.0)
+    report["date_limite"] = result["champs"].get("date_limite")
     report.update(mode=provider.name, duree_s=round(time.perf_counter() - started, 2))
     print(json.dumps(report, ensure_ascii=False, indent=2))

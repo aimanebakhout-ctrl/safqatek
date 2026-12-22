@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from . import config
@@ -27,3 +27,15 @@ def init_db() -> None:
     from . import models  # noqa: F401  (registers the tables)
 
     Base.metadata.create_all(engine)
+    _add_missing_columns()
+
+
+def _add_missing_columns() -> None:
+    """Upgrade a database created by an earlier version."""
+    wanted = {"tenders": {"header": "JSON NOT NULL DEFAULT '{}'"}, "documents": {"fichier": "VARCHAR"}}
+    with engine.begin() as connection:
+        for table, columns in wanted.items():
+            present = {c["name"] for c in inspect(connection).get_columns(table)}
+            for name, kind in columns.items():
+                if name not in present:
+                    connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {kind}"))
