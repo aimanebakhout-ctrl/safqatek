@@ -33,7 +33,8 @@ def to_number(raw: str) -> float:
 
 
 def numbers(text: str) -> list[float]:
-    text = unicodedata.normalize("NFKC", text)
+    # PDF text often splits "500 000" across two lines.
+    text = " ".join(unicodedata.normalize("NFKC", text).split())
     return [to_number(m) for m in _NUMBER.findall(text)]
 
 

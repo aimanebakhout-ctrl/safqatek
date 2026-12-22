@@ -87,6 +87,8 @@ class Demo:
     @staticmethod
     def _requirement(sentence: str, page: int) -> dict | None:
         low = sentence.lower()
+        if low.startswith("critère"):
+            return None
         params: dict = {}
         category = None
         if "attestation fiscale" in low or "situation fiscale" in low:

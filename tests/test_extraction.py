@@ -48,3 +48,7 @@ def test_invalid_llm_output_is_rejected_after_one_retry():
     with pytest.raises(ValueError):
         extraction.extract_window(provider, [Page(1, "x", "natif")])
     assert provider.calls == 2
+
+
+def test_amount_split_across_lines_is_verified():
+    assert verification.verify_quote("un montant de 500 000 DH", "un montant de 500\n000 DH exigé")

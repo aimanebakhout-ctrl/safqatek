@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>{{ "Modifier le profil" if profile else "Nouveau profil" }}</h2>
+{% if error %}<article class="alert">{{ error }}</article>{% endif %}
+<p>Le profil reste sur cette machine. Il n'est jamais envoyé au LLM.</p>
+<form action="/ui/profiles" method="post">
+  {% if profile %}<input type="hidden" name="profile_id" value="{{ profile.id }}">{% endif %}
+  <label>Raison sociale <input name="raison_sociale" value="{{ values.raison_sociale }}" required></label>
+  <div class="grid">
+    <label>ICE <input name="ice" value="{{ values.ice }}"></label>
+    <label>Forme juridique <input name="forme_juridique" value="{{ values.forme_juridique }}"></label>
+    <label>Effectif <input name="effectif" type="number" min="0" value="{{ values.effectif or 0 }}"></label>
+  </div>
+  <label>Documents, un par ligne
+    <textarea name="documents" rows="4" placeholder="type;date_emission;date_expiration;montant;forme;référence_AO">{{ values.documents }}</textarea>
+    <small>Types : attestation_fiscale, attestation_cnss, registre_commerce, caution_provisoire. Dates : AAAA-MM-JJ.</small>
+  </label>
+  <label>Références, une par ligne
+    <textarea name="references" rows="4" placeholder="objet;montant_DH;année;client">{{ values.references }}</textarea>
+  </label>
+  <label>Qualifications, une par ligne
+    <textarea name="qualifications" rows="2" placeholder="secteur;classe">{{ values.qualifications }}</textarea>
+  </label>
+  <button type="submit">Enregistrer</button>
+</form>
+{% endblock %}

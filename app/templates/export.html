@@ -1,0 +1,45 @@
+{% from "_macros.html" import badge %}
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: A4; margin: 18mm 15mm; @bottom-right { content: counter(page) " / " counter(pages); font-size: 9pt; } }
+  body { font: 11pt "DejaVu Sans", sans-serif; color: #14213d; }
+  h1 { font-size: 18pt; } h2 { font-size: 13pt; border-bottom: 1px solid #14213d; margin-top: 18pt; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border: 1px solid #c5cede; padding: 4pt 6pt; text-align: left; vertical-align: top; }
+  tr { break-inside: avoid; }
+  .badge { font-weight: bold; white-space: nowrap; }
+</style>
+</head>
+<body>
+  <h1>Safqatek — Rapport de conformité</h1>
+  <p><strong>{{ tender.reference }}</strong> — {{ tender.objet }}<br>
+     {{ tender.maitre_ouvrage }}<br>
+     Date limite : {{ tender.date_limite.strftime("%d/%m/%Y %H:%M") if tender.date_limite else "à vérifier" }}<br>
+     Profil : {{ profile.raison_sociale }}</p>
+  {% if tender.mode == "demo" %}<p><strong>Produit en mode démo (sans LLM) : liste possiblement incomplète.</strong></p>{% endif %}
+  {% if alert %}<p><strong>⚠ {{ alert }}</strong></p>{% endif %}
+
+  <h2>Écarts</h2>
+  <table>
+    <tr><th>Statut</th><th>Gravité</th><th>Exigence</th><th>Action</th></tr>
+    {% for c in gaps %}
+    <tr><td>{{ badge(c.statut) }}</td><td>{{ c.gravite }}</td><td>{{ c.requirement.texte }}</td><td>{{ actions[c.statut] }}</td></tr>
+    {% endfor %}
+  </table>
+
+  <h2>Matrice complète</h2>
+  <table>
+    <tr><th>Statut</th><th>Exigence et justification</th><th>Page</th><th>Validation</th></tr>
+    {% for c in checks %}
+    <tr><td>{{ badge(c.statut) }}</td><td>{{ c.requirement.texte }}<br><small>{{ c.justification }}</small></td>
+        <td>{{ c.requirement.page }}</td><td>{{ c.decision or "non validée" }}</td></tr>
+    {% endfor %}
+  </table>
+
+  <h2>Trame du mémoire technique</h2>
+  {% for s in outline %}<h3>{{ s.libelle }}</h3><p>{{ s.amorce }}</p>{% endfor %}
+</body>
+</html>
