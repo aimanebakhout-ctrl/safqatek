@@ -119,14 +119,6 @@ THRESHOLDS = {
 }
 
 
-# A threshold written in the quote but absent from the parameters was missed by extraction.
-THRESHOLDS = {
-    "min_count": r"\b(au moins|minimum de) (\d+(?![\d .,]*(m?dh|dirhams|million))|deux|trois|quatre|cinq)\b",
-    "min_amount_mad": r"\d\s*(mdh|kdh|dh|dhs|dirhams|millions?)\b",
-    "max_age_years": r"derni[eè]res années",
-}
-
-
 def rule_references(req, profile, ctx: Context) -> Result:
     """R5: count, minimum amount and age of references."""
     params = req.structured_params

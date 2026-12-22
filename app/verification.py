@@ -115,15 +115,12 @@ def verify_params(params: dict, extrait: str) -> tuple[dict, list[str]]:
             else:
                 clean[name] = value
             continue
-<<<<<<< HEAD
-=======
         if name == "caution_form":
             if _contains_phrase(normalize(value), quote):
                 clean[name] = value
             else:
                 rejected.append(name)
             continue
->>>>>>> fcff408 (add other step)
         if name == "required_doc_type":
             clean[name] = value
             continue
