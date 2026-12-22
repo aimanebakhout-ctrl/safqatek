@@ -1,5 +1,5 @@
-:root { --pico-primary: #0b8f63; --pico-primary-background: #0b8f63; --pico-primary-hover: #087350;
-        --pico-primary-hover-background: #087350; --pico-font-size: 100%; }
+:root, :root[data-theme="light"] { --pico-primary: #0b8f63; --pico-primary-background: #0b8f63; --pico-primary-hover: #087350;
+        --pico-primary-hover-background: #087350; --pico-font-size: 100%; --pico-primary-border: #0b8f63; --pico-primary-hover-border: #087350; }
 .brand { font-weight: 800; font-size: 1.4rem; color: #14213d; text-decoration: none; }
 .brand span { color: #0b8f63; }
 .badge { display: inline-block; padding: .1rem .5rem; border-radius: 4px; border: 1px solid; font-weight: 700; font-size: .85rem; }

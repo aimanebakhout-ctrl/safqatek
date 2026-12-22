@@ -1,0 +1,11 @@
+services:
+  safqatek:
+    build: .
+    # Local machine only: the MVP has no user accounts.
+    ports: ["127.0.0.1:8000:8000"]
+    env_file:
+      - path: .env
+        required: false
+    volumes: ["safqatek-data:/app/data"]
+volumes:
+  safqatek-data:
