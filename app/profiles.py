@@ -44,9 +44,22 @@ def test_profiles() -> list[ProfileIn]:
             ice="000000000000002",
             forme_juridique="SA",
             effectif=45,
-            qualifications=[{"secteur": "BTP", "classe": "3"}],
-            documents=[{"type": "registre_commerce", "date_emission": recent}],
-            references=[{"objet": "Fourniture de mobilier", "montant": 2100000, "annee": year - 3, "client": "Fictif C"}],
+            qualifications=[{"secteur": "BTP", "classe": "3"},
+                            {"secteur": "informatique", "classe": "4"}],
+            documents=[
+                {"type": "registre_commerce", "date_emission": recent},
+                {"type": "attestation_fiscale", "date_emission": recent},
+                {"type": "attestation_cnss", "date_emission": recent},
+                {"type": "declaration_honneur", "date_emission": recent},
+                {"type": "caution_provisoire", "date_emission": recent,
+                 "montant": 20000, "forme": "caution bancaire",
+                 "tender_reference": "01/2027/DEMO"},
+            ],
+            references=[
+                {"objet": "Fourniture de mobilier", "montant": 2100000, "annee": year - 3, "client": "Fictif C"},
+                {"objet": "Refonte du portail web communal", "montant": 780000, "annee": year - 1, "client": "Fictif D"},
+                {"objet": "Infogérance et maintenance applicative", "montant": 950000, "annee": year - 1, "client": "Fictif E"},
+            ],
         ),
     ]
 

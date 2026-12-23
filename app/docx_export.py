@@ -16,7 +16,7 @@ def _table(doc, header: list[str], rows: list[list[str]]) -> None:
             cell.text = text
 
 
-def build(tender, profile, checks, gaps, alert, outline) -> bytes:
+def build(tender, profile, checks, gaps, alert, outline, corrections=None) -> bytes:
     doc = Document()
     doc.add_heading("Safqatek — Rapport de conformité", 0)
     deadline = tender.date_limite.strftime("%d/%m/%Y %H:%M") if tender.date_limite else "à vérifier"
@@ -36,8 +36,15 @@ def build(tender, profile, checks, gaps, alert, outline) -> bytes:
              c.decision or "non validée"] for c in checks])
     doc.add_heading("Trame du mémoire technique", 1)
     for section in outline:
-        doc.add_heading(section["libelle"], 2)
+        weight = f" ({section['ponderation']:g} pts)" if section.get("ponderation") is not None else ""
+        doc.add_heading(section["libelle"] + weight, 2)
         doc.add_paragraph(section["amorce"])
+    if corrections:
+        doc.add_heading("Journal des corrections", 1)
+        for correction in corrections:
+            stamp = correction.horodatage.strftime("%d/%m/%Y %H:%M") if correction.horodatage else ""
+            doc.add_paragraph(f"{stamp} UTC : {correction.ancienne_valeur} -> "
+                              f"{correction.nouvelle_valeur} {correction.commentaire}")
     buffer = io.BytesIO()
     doc.save(buffer)
     return buffer.getvalue()

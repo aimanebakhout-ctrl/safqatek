@@ -19,7 +19,8 @@
      {{ tender.maitre_ouvrage }}<br>
      Date limite : {{ tender.date_limite.strftime("%d/%m/%Y %H:%M") if tender.date_limite else "à vérifier" }}<br>
      Profil : {{ profile.raison_sociale }}</p>
-  {% if tender.mode == "demo" %}<p><strong>Produit en mode démo (sans LLM) : liste possiblement incomplète.</strong></p>{% endif %}
+  {% if tender.mode == "precalcule" %}<p><strong>Dossier de démonstration : extraction pré-calculée et vérifiée sur le PDF source (aucune donnée envoyée à un LLM).</strong></p>
+  {% elif tender.mode == "demo" %}<p><strong>Mode hors ligne : extraction par mots-clés, sans LLM ; liste possiblement incomplète.</strong></p>{% endif %}
   {% if alert %}<p><strong>⚠ {{ alert }}</strong></p>{% endif %}
 
   <h2>Écarts</h2>
@@ -40,6 +41,13 @@
   </table>
 
   <h2>Trame du mémoire technique</h2>
-  {% for s in outline %}<h3>{{ s.libelle }}</h3><p>{{ s.amorce }}</p>{% endfor %}
+  {% for s in outline %}<h3>{{ s.libelle }}{% if s.ponderation is not none %} ({{ s.ponderation|int }} pts){% endif %}</h3><p>{{ s.amorce }}</p>{% endfor %}
+
+  {% if corrections %}
+  <h2>Journal des corrections</h2>
+  <ul>
+    {% for c in corrections %}<li>{{ c.horodatage.strftime("%d/%m/%Y %H:%M") }} UTC : {{ c.ancienne_valeur }} → {{ c.nouvelle_valeur }} {{ c.commentaire }}</li>{% endfor %}
+  </ul>
+  {% endif %}
 </body>
 </html>

@@ -37,6 +37,19 @@ def test_full_flow():
         assert client.delete(f"/tenders/{tid}").status_code == 204
 
 
+def test_demo_tender_seeded_and_exportable():
+    """The shared demo link works out of the box and the PDF never 500s."""
+    with TestClient(app) as client:
+        page = client.get("/ui/tenders/1")
+        assert page.status_code == 200
+        assert "Matrice de conformité" in page.text
+        matrix = client.get("/tenders/1/matrix?profile_id=1").json()
+        assert len(matrix["lignes"]) == 5
+        assert all(line["page"] and line["extrait"] for line in matrix["lignes"])
+        pdf = client.get("/tenders/1/export?profile_id=1")
+        assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+
+
 def test_rejects_non_pdf_and_foreign_origin():
     with TestClient(app) as client:
         assert client.post("/tenders", files={"file": ("a.pdf", b"hello")}).status_code == 415

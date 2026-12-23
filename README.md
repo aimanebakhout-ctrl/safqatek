@@ -36,6 +36,16 @@ LLM_MODEL=...
 ```
 Seul le texte (ou l'image) de l'appel d'offres est envoyé. Le profil PME n'est jamais transmis.
 
+## Démonstration prête à l'emploi
+
+Au premier démarrage (base vide), `app/demo.py` crée l'analyse `01/2027/DEMO` à partir de
+`samples/cps_demo_fictif.pdf` et de `samples/demo_extraction.json` : toutes les citations sont
+revérifiées sur les pages du PDF avant enregistrement. Le lien `/ui/tenders/1` affiche donc
+directement la matrice, les écarts, la trame du mémoire, le journal et les exports, sans clé
+LLM et sans dépendre d'un stockage persistant (utile sur Vercel où `/tmp` est éphémère).
+
+`ALLOWED_HOSTS` doit inclure le domaine public (ex. `ALLOWED_HOSTS=safqatek.vercel.app`).
+
 ## Mesurer et purger
 
 ```bash
@@ -60,6 +70,8 @@ Enchaîne 10 fois l'analyse, la matrice et les exports. Ne remplace pas la rép�
 | `app/verification.py` | Extraits et nombres |
 | `app/rules.py` | Règles R1 à R7 |
 | `app/services.py`, `app/main.py` | Traitements, API REST, pages HTMX |
+| `app/demo.py`, `samples/demo_extraction.json` | Analyse de démonstration pré-calculée |
+| `app/pdf_export.py` | Export PDF de secours sans bibliothèques système (PyMuPDF) |
 | `docs/CONFORMITE.md` | Couverture du cahier des charges |
 | `docs/ROADMAP.md` | Ce qui reste à faire |
 

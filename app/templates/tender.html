@@ -11,9 +11,14 @@
 {% elif tender.status != "termine" %}
   {% include "_progress.html" %}
 {% else %}
-  {% if tender.mode == "demo" %}
-    <article class="notice"><strong>Mode démo</strong> : extraction par mots-clés, sans LLM.
-    Des exigences peuvent manquer. Ne pas utiliser pour un vrai dossier.</article>
+  {% if tender.mode == "precalcule" %}
+    <article class="notice"><strong>Dossier de démonstration</strong> : extraction pré-calculée et
+    vérifiée sur le PDF source (chaque extrait est confirmé dans sa page). Aucune donnée d'entreprise
+    n'est envoyée à un LLM.</article>
+  {% elif tender.mode == "demo" %}
+    <article class="notice"><strong>Mode hors ligne</strong> : extraction par mots-clés, sans LLM ;
+    des exigences peuvent manquer. Pour le parcours complet, ouvrir
+    <a href="/ui/tenders/1">le dossier de démonstration pré-calculé</a>.</article>
   {% endif %}
   <p>Date limite : <strong>{{ tender.date_limite.strftime("%d/%m/%Y %H:%M") if tender.date_limite else "à vérifier" }}</strong>
      · {{ tender.requirements|length }} exigences · analyse en {{ tender.duration_s }} s</p>

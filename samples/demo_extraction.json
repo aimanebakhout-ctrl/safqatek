@@ -1,0 +1,140 @@
+{
+  "tender": {
+    "reference": "01/2027/DEMO",
+    "maitre_ouvrage": "Commune fictive de Démonstration",
+    "objet": "Refonte du portail web et maintenance",
+    "date_limite": "2027-02-15T10:00",
+    "caution_provisoire": {
+      "montant": 20000,
+      "forme": null
+    }
+  },
+  "champs": {
+    "reference": {
+      "valeur": "01/2027/DEMO",
+      "page": 1,
+      "extrait": "Appel d'offres ouvert n° 01/2027/DEMO.",
+      "verifie": true
+    },
+    "maitre_ouvrage": {
+      "valeur": "Commune fictive de Démonstration",
+      "page": 1,
+      "extrait": "Maître d'ouvrage : Commune fictive de Démonstration.",
+      "verifie": true
+    },
+    "objet": {
+      "valeur": "Refonte du portail web et maintenance",
+      "page": 1,
+      "extrait": "Objet : Refonte du portail web et maintenance.",
+      "verifie": true
+    },
+    "date_limite": {
+      "valeur": "2027-02-15T10:00",
+      "page": 1,
+      "extrait": "La date limite de dépôt des plis est fixée au 15/02/2027 à 10h00.",
+      "verifie": true
+    }
+  },
+  "extraits": {
+    "total": 5,
+    "non_confirmes": 0
+  },
+  "requirements": [
+    {
+      "categorie": "administratif",
+      "texte": "Fournir une attestation fiscale délivrée depuis moins d'un an.",
+      "page": 2,
+      "extrait_source": "Le concurrent retenu doit fournir une attestation fiscale délivrée depuis moins d'un an.",
+      "eliminatoire": false,
+      "confiance": 0.95,
+      "verified": true,
+      "structured_params": {
+        "required_doc_type": "attestation_fiscale"
+      }
+    },
+    {
+      "categorie": "administratif",
+      "texte": "Fournir une attestation de la CNSS délivrée depuis moins d'un an.",
+      "page": 2,
+      "extrait_source": "Le concurrent retenu doit fournir une attestation de la CNSS délivrée depuis moins d'un an.",
+      "eliminatoire": false,
+      "confiance": 0.95,
+      "verified": true,
+      "structured_params": {
+        "required_doc_type": "attestation_cnss"
+      }
+    },
+    {
+      "categorie": "financier",
+      "texte": "Cautionnement provisoire de 20 000,00 DH, sous peine d'écartement de l'offre.",
+      "page": 2,
+      "extrait_source": "Le cautionnement provisoire est fixé à 20 000,00 DH, sous peine d'écartement de l'offre.",
+      "eliminatoire": true,
+      "confiance": 0.97,
+      "verified": true,
+      "structured_params": {
+        "required_doc_type": "caution_provisoire",
+        "caution_amount_mad": {
+          "brut": "20 000,00 DH",
+          "valeur": 20000.0
+        }
+      }
+    },
+    {
+      "categorie": "qualification",
+      "texte": "Présenter au moins 2 références d'un montant minimal de 500 000 DH réalisées durant les 5 dernières années.",
+      "page": 3,
+      "extrait_source": "Le concurrent doit présenter au moins 2 références d'un montant minimal de 500 000 DH réalisées durant les 5 dernières années.",
+      "eliminatoire": false,
+      "confiance": 0.96,
+      "verified": true,
+      "structured_params": {
+        "min_count": {
+          "brut": "au moins 2",
+          "valeur": 2.0
+        },
+        "min_amount_mad": {
+          "brut": "500 000 DH",
+          "valeur": 500000.0
+        },
+        "max_age_years": {
+          "brut": "5 dernières années",
+          "valeur": 5.0
+        }
+      }
+    },
+    {
+      "categorie": "technique",
+      "texte": "Assurer une formation des utilisateurs.",
+      "page": 3,
+      "extrait_source": "Le prestataire doit assurer une formation des utilisateurs.",
+      "eliminatoire": false,
+      "confiance": 0.86,
+      "verified": true,
+      "structured_params": {}
+    }
+  ],
+  "criteres": [
+    {
+      "libelle": "Méthodologie proposée",
+      "ponderation": 40,
+      "verifie": true,
+      "page": 3,
+      "extrait": "Critère : Méthodologie proposée : 40 points."
+    },
+    {
+      "libelle": "Références et expérience",
+      "ponderation": 30,
+      "verifie": true,
+      "page": 3,
+      "extrait": "Critère : Références et expérience : 30 points."
+    },
+    {
+      "libelle": "Moyens humains",
+      "ponderation": 30,
+      "verifie": true,
+      "page": 3,
+      "extrait": "Critère : Moyens humains : 30 points."
+    }
+  ]
+}

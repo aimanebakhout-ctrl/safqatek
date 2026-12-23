@@ -2,10 +2,12 @@
 {% block content %}
 <article>
   <h2>Analyser un appel d'offres</h2>
+  <p>Le LLM extrait, le code vérifie, l'humain valide.</p>
   <form action="/ui/tenders" method="post" enctype="multipart/form-data">
     <input type="file" name="file" accept="application/pdf" required>
     <button type="submit">Lancer l'analyse</button>
   </form>
+  <p><a href="/ui/tenders/1" role="button" class="secondary">Voir la démonstration complète (dossier fictif)</a></p>
 </article>
 
 <h3>Analyses</h3>
@@ -15,7 +17,7 @@
   <tbody>
   {% for t in tenders %}
     <tr>
-      <td><a href="/ui/tenders/{{ t.id }}">{{ t.reference or "Analyse " ~ t.id }}</a></td>
+      <td><a href="/ui/tenders/{{ t.id }}{% if profiles %}?profile_id={{ profiles[0].id }}{% endif %}">{{ t.reference or "Analyse " ~ t.id }}</a></td>
       <td>{{ t.objet }}</td>
       <td>{{ t.status }}</td>
       <td>

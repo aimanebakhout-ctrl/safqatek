@@ -1,4 +1,9 @@
+{% if tender.status in ("termine", "erreur") %}
+<p id="progress">{{ "Analyse terminée." if tender.status == "termine" else "Analyse en échec." }}
+  <a href="/ui/tenders/{{ tender.id }}">Afficher les résultats</a></p>
+{% else %}
 <div id="progress" hx-get="/ui/tenders/{{ tender.id }}/progress" hx-trigger="every 1s" hx-swap="outerHTML">
   <p aria-busy="true">Analyse en cours : {{ tender.status }} ({{ tender.progress }} %)</p>
   <progress value="{{ tender.progress }}" max="100"></progress>
 </div>
+{% endif %}

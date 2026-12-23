@@ -129,17 +129,29 @@ def outline(tender, profile) -> list[dict]:
         {"libelle": "Références", "ponderation": None},
     ]
     refs = "; ".join(f"{r.objet} ({r.annee}, {r.montant:,.0f} DH)" for r in profile.references)
+    quals = ", ".join(f"{q.get('secteur', '')} classe {q.get('classe', '')}".strip()
+                      for q in profile.qualifications)
     sections = []
     for criterion in criteria:
         label = criterion["libelle"].lower()
         if "référence" in label or "expérience" in label:
-            text = f"Références du profil : {refs}." if refs else "À compléter : aucune référence au profil."
+            text = (f"Références vérifiables du profil : {refs}."
+                    if refs else "À compléter : aucune référence au profil.")
         elif "moyen" in label or "humain" in label or "équipe" in label:
-            text = (f"{profile.raison_sociale} compte {profile.effectif} collaborateurs. "
-                    "À compléter : équipe affectée et matériel.")
+            text = (f"{profile.raison_sociale} compte {profile.effectif} collaborateurs"
+                    + (f" et les qualifications : {quals}" if quals else "")
+                    + ". À compléter : équipe affectée, rôles et matériel.")
+        elif "méthodologie" in label or "démarche" in label or "organisation" in label:
+            text = (f"Démarche proposée par {profile.raison_sociale} : cadrage, planification, "
+                    "suivi de qualité et livrables. À compléter avec le calendrier de l'offre.")
+        elif "formation" in label:
+            text = ("À compléter : programme de formation des utilisateurs, supports et "
+                    "nombre de sessions prévues.")
+        elif "délai" in label:
+            text = "À compléter : planning détaillé et engagement sur le délai demandé."
+        elif "prix" in label or "financ" in label:
+            text = "À compléter : décomposition du prix conforme au bordereau, sans modification des pièces officielles."
         else:
-            text = "À compléter : votre démarche pour ce critère."
-        if criterion.get("verifie") is False:
-            text += " (Critère à vérifier dans le dossier.)"
+            text = "À compléter : réponse argumentée à ce critère à partir des éléments du profil."
         sections.append({**criterion, "amorce": text})
     return sections

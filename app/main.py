@@ -15,7 +15,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import config, db, docx_export, ingestion, models, profiles, services
+from . import config, db, demo, docx_export, ingestion, models, pdf_export, profiles, services
 from .schemas import CheckPatch, DeadlineIn, ProfileIn
 
 HERE = Path(__file__).parent
@@ -30,6 +30,7 @@ async def lifespan(_app):
     db.init_db()
     with db.SessionLocal() as session:
         profiles.seed(session)
+        demo.seed_demo(session)
         for tender in session.scalars(select(models.Tender)):
             if tender.status not in ("termine", "erreur"):
                 tender.status, tender.error = "erreur", "Analyse interrompue : relancer l'envoi."
@@ -210,19 +211,27 @@ def export(tender_id: int, profile_id: int, format: str = "pdf",
     if format not in ("pdf", "docx"):
         raise HTTPException(400, "Format attendu : pdf ou docx.")
     tender, profile, checks = checked(session, tender_id, profile_id)
+    gaps, alert, outline = services.gaps(checks), services.alert(tender, checks), services.outline(tender, profile)
+    corrections = session.scalars(
+        select(models.Correction)
+        .where(models.Correction.check_id.in_([c.id for c in checks]))
+        .order_by(models.Correction.id.desc())).all()
     if format == "docx":
-        content = docx_export.build(
-            tender, profile, checks, services.gaps(checks), services.alert(tender, checks),
-            services.outline(tender, profile))
+        content = docx_export.build(tender, profile, checks, gaps, alert, outline, corrections)
         return Response(content, media_type=DOCX_TYPE, headers={
             "Content-Disposition": f'attachment; filename="safqatek_{tender.id}.docx"'})
-    from weasyprint import HTML  # imported late: needs system libraries
-
-    html = templates.get_template("export.html").render(
-        tender=tender, profile=profile, checks=checks, gaps=services.gaps(checks),
-        actions=services.ACTIONS, alert=services.alert(tender, checks),
-        outline=services.outline(tender, profile))
-    return Response(HTML(string=html).write_pdf(), media_type="application/pdf", headers={
+    try:
+        from weasyprint import HTML  # imported late: needs system libraries
+        html = templates.get_template("export.html").render(
+            tender=tender, profile=profile, checks=checks, gaps=gaps,
+            actions=services.ACTIONS, alert=alert, outline=outline, corrections=corrections)
+        content = HTML(string=html).write_pdf()
+    except (ImportError, OSError, ValueError) as exc:
+        # Serverless runtimes (Vercel) lack Pango/Cairo: use the PyMuPDF renderer.
+        logging.getLogger("safqatek").warning("WeasyPrint unavailable (%s): PDF fallback", type(exc).__name__)
+        content = pdf_export.build(tender, profile, checks, gaps, services.ACTIONS,
+                                   alert, outline, corrections)
+    return Response(content, media_type="application/pdf", headers={
         "Content-Disposition": f'attachment; filename="safqatek_{tender.id}.pdf"'})
 
 
@@ -291,9 +300,13 @@ async def ui_upload(file: UploadFile, background: BackgroundTasks,
 def ui_tender(request: Request, tender_id: int, profile_id: int | None = None,
               session: Session = Depends(db.get_db)):
     tender = get_or_404(session, models.Tender, tender_id)
+    profiles_list = session.scalars(select(models.CompanyProfile)).all()
+    # A bare /ui/tenders/{id} link opens the complete demo, not an empty header.
+    if profile_id is None and profiles_list and tender.status == "termine":
+        profile_id = profiles_list[0].id
     data = {"tender": tender, "profile": None, "checks": [], "gaps": [], "alert": None,
-            "corrections": [], "actions": services.ACTIONS,
-            "profiles": session.scalars(select(models.CompanyProfile)).all()}
+            "outline": [], "corrections": [], "actions": services.ACTIONS,
+            "profiles": profiles_list}
     if profile_id and tender.status == "termine":
         _, profile, checks = checked(session, tender_id, profile_id)
         data.update(profile=profile, checks=checks, gaps=services.gaps(checks),
