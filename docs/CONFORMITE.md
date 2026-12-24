@@ -1,9 +1,12 @@
 # Conformité au cahier des charges v1.1
 
 **Le code couvre les fonctions ; la recette automatisée de la section 13 est exécutée sur
-3 appels d'offres réels + 1 scan.** Restent à réaliser par l'équipe : les sessions avec
-3 à 5 utilisateurs réels, la mesure avant/après, et `docker compose up --build` sur la
-machine de démonstration (aucun démon Docker sur la machine de développement).
+2 appels d'offres réels de tailles différentes + 1 scan, du PDF à l'export.**
+Un 3ᵉ AO réel (95 pages) est archivé avec sa vérité terrain, mais son évaluation complète
+a été bloquée par le quota du fournisseur LLM (voir ci-dessous). Restent à réaliser par
+l'équipe : les sessions avec 3 à 5 utilisateurs réels, la mesure avant/après, et
+`docker compose up --build` sur la machine de démonstration (aucun démon Docker sur la
+machine de développement).
 
 ## Fait dans le code
 
@@ -37,7 +40,7 @@ Archives, vérité terrain relevée à la main et rapports détaillés dans `sam
 |---|---:|---:|---:|---:|---:|---|---|---|---|
 | `ao_01` RC AMMS UMMS/01/2025 | 8 | 0,667 | 1,000 | 4/5 | 0,083 | 0 / 5 | non renseignée dans l'AO | 0 | 200 / 200 |
 | `ao_02` COSPE_MA_001/2025 | 22 | 0,421 | 1,000 | 2/3 | 0,053 | 0 / 6 | `2025-04-14T12:00` (vérifiée) | 0 | 200 / 200 |
-| `ao_03` APDN Souk Jebha 37-15 | 95 | *en cours* | *en cours* | *en cours* | *en cours* | *en cours* | *en cours* | *en cours* | *en cours* |
+| `ao_03` APDN Souk Jebha 37-15 | 95 | **non mesuré (quota LLM)** | — | — | — | — | — | — | — |
 | `scan_04` (image seule, dérivé de `ao_01`) | 8 | 0,667 | 0,750 | 1/5 | 0,111 | 2 / 6 (`CNSS`, `registre de commerce`) | non renseignée dans l'AO | 0 | 200 / 200 |
 
 Méthode : Groq `openai/gpt-oss-120b` via l'API compatible OpenAI, `WINDOW_SIZE=5` avec
@@ -51,11 +54,16 @@ Durées d'un premier passage **sans cache** : 151 s (`ao_01`, 8 p.), 34,4 s (`ao
 37 s pour le scan (OCR rejoué à chaque lecture).
 
 **Écarts honnêtes** :
-- Sur les 3 AO natifs, toutes les exigences éliminatoires de la vérité terrain sont détectées.
+- `ao_03` (95 p.) est archivé avec sa vérité terrain de 9 exigences, mais le palier gratuit
+  Groq plafonne à 8 000 tokens/minute (`413`) puis applique un `429` avec `retry-after`
+  de 20 à 45 min : le passage complet n'a pas pu aboutir. Les fenêtres déjà calculées sont
+  en cache ; il suffit de relancer `TERRAIN_ONLY=ao_03_apdn_souk_jebha_37_15_95p.pdf`
+  avec `run_terrain.py` dès que le quota sera rétabli (ou avec une clé à palier supérieur).
+- Sur les 2 AO natifs mesurés, toutes les exigences éliminatoires de la vérité terrain sont détectées.
 - Sur le scan reconstitué, 2 exigences éliminatoires (`CNSS`, `registre de commerce`) sont
   manquées : l'OCR sur pages inclinées et bruitées reste le point faible. Ce scan est un
   **dérivé image-seul d'un AO réel** (0 caractère natif), pas un original papier scanné.
-- Aucune exigence publiée sans source (`sans_source = 0` sur les 4 dossiers).
+- Aucune exigence publiée sans source (`sans_source = 0` sur les 3 dossiers mesurés).
 - Sur Vercel, Tesseract/OCR n'est pas disponible ; la démonstration `mode="precalcule"`
   (`samples/demo_extraction.json`) n'en a pas besoin.
 
