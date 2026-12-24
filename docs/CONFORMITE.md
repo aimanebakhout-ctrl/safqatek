@@ -45,7 +45,7 @@ Archives, vérité terrain relevée à la main et rapports détaillés dans `sam
 
 Méthode : Groq `openai/gpt-oss-120b` via l'API compatible OpenAI, `WINDOW_SIZE=5` avec
 découpage adaptatif sur erreur de quota 413, cache par fenêtre, score par
-`scripts.evaluate.score`. Les 25 exigences des checklists `verite_*.json` ont toutes été
+`scripts.evaluate.score`. Les 33 exigences des checklists `verite_*.json` ont toutes été
 vérifiées mot pour mot dans leur PDF source. « Précision » = exigences de la vérité terrain
 retrouvées / exigences extraites ; « rappel » = retrouvées / attendues.
 
