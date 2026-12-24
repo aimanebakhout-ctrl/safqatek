@@ -9,7 +9,7 @@ from rapidfuzz import fuzz
 
 from . import config, verification
 from .ingestion import Page
-from .llm import SYSTEM_PROMPT
+from .llm import SYSTEM_PROMPT, QuotaTooLarge
 from .schemas import Extraction, Source
 
 
@@ -49,6 +49,36 @@ def extract_window(provider, window: list[Page], attempt: int = 0) -> Extraction
             cached.write_text(answer, encoding="utf-8")
         return result
     raise ValueError(f"Sortie LLM invalide pour les pages {window[0].num}-{window[-1].num}: {error}")
+
+
+def _merge_extractions(parts: list[Extraction]) -> Extraction:
+    merged: dict = {"tender": {"sources": {}}, "requirements": [], "criteres_attribution": []}
+    for part in parts:
+        data = part.model_dump()
+        for key, value in data["tender"].items():
+            if key == "sources":
+                for skey, svalue in value.items():
+                    if svalue and not merged["tender"]["sources"].get(skey):
+                        merged["tender"]["sources"][skey] = svalue
+            elif value and merged["tender"].get(key) is None:
+                merged["tender"][key] = value
+        merged["requirements"].extend(data["requirements"])
+        merged["criteres_attribution"].extend(data["criteres_attribution"])
+    return Extraction.model_validate(merged)
+
+
+def extract_window_adaptive(provider, window: list[Page], attempt: int = 0) -> Extraction:
+    """On a per-minute token quota error, split the window into smaller calls."""
+    try:
+        return extract_window(provider, window, attempt)
+    except QuotaTooLarge:
+        if len(window) < 2:
+            raise
+        mid = len(window) // 2
+        return _merge_extractions([
+            extract_window_adaptive(provider, window[:mid], attempt),
+            extract_window_adaptive(provider, window[mid:], attempt),
+        ])
 
 
 def to_requirement(item, by_num: dict, in_window: set) -> dict:
@@ -288,7 +318,7 @@ def extract(provider, pages: list[Page], on_progress=lambda done, total: None,
     conflicts: set = set()
     all_windows = windows(pages)
     for index, window in enumerate(all_windows, start=1):
-        result = extract_window(provider, window)
+        result = extract_window_adaptive(provider, window)
         in_window = {p.num for p in window}
         text_pages = {p.num for p in window if p.method != "image"}
         on_verify()
@@ -307,7 +337,7 @@ def extract(provider, pages: list[Page], on_progress=lambda done, total: None,
         second = None
         if needs_retry:
             try:
-                second = extract_window(provider, window, attempt=1)
+                second = extract_window_adaptive(provider, window, attempt=1)
             except Exception:  # the first answer stays, marked "À vérifier"
                 second = None
 
@@ -337,6 +367,7 @@ def extract(provider, pages: list[Page], on_progress=lambda done, total: None,
 
     # Deduplicate across overlapping windows and drop general works/site boilerplate.
     requirements = _dedup([r for r in requirements if not _is_noise(r)])
+    _add_eliminatory_sentences(requirements, pages)
     checkable = [r["quote_found"] for r in requirements if r["quote_found"] is not None]
     stats = {"total": len(checkable), "non_confirmes": checkable.count(False)}
     for requirement in requirements:
@@ -347,6 +378,51 @@ def extract(provider, pages: list[Page], on_progress=lambda done, total: None,
     tender.update({name: entry["valeur"] for name, entry in fields.items()})
     return {"tender": tender, "champs": fields, "extraits": stats,
             "requirements": requirements, "criteres": list(criteria.values())}
+
+
+_ELIMINATION = re.compile(
+    r"(?:sera|seront|est|sont|sous peine de)\s+(?:éliminé[es]?|rejeté[es]?|écarté[es]?)"
+    r"|(?:élimination|rejet)\s+systématique", re.I)
+_BIDDER = re.compile(r"\b(?:concurrent|candidat|soumissionnaire|offre|dossier|plis?)\b", re.I)
+
+
+def _add_eliminatory_sentences(requirements: list[dict], pages: list[Page]) -> None:
+    """Safety net for explicit elimination clauses the LLM failed to return.
+
+    Only verified quotes on actual bidder-elimination sentences are added, with a
+    source page, so no requirement is ever published without a traceable citation.
+    """
+    added = 0
+    for page in pages:
+        if page.method == "image" or not _ELIMINATION.search(page.text):
+            continue
+        flat = " ".join(page.text.split())
+        for match in _ELIMINATION.finditer(flat):
+            starts = [i + 2 for i in (flat.rfind(". ", 0, match.start()),
+                                      flat.rfind("; ", 0, match.start())) if i >= 0]
+            start = max(starts) if starts else 0
+            ends = [i + 1 for i in (flat.find(". ", match.end()), flat.find("; ", match.end())) if i >= 0]
+            end = min(ends) if ends else len(flat)
+            sentence = flat[start:end].strip(" ;")
+            if len(sentence) > 400 or not _BIDDER.search(sentence):
+                continue
+            if not verification.verify_quote(sentence, page.text):
+                continue
+            norm = verification.normalize(sentence)
+            if any(r["page"] == page.num and norm
+                   and (fuzz.partial_ratio(norm, verification.normalize(r["extrait_source"])) >= 85
+                        or fuzz.partial_ratio(verification.normalize(r["extrait_source"]), norm) >= 85)
+                   for r in requirements):
+                continue
+            requirements.append({
+                "categorie": "technique", "texte": sentence, "page": page.num,
+                "extrait_source": sentence, "eliminatoire": True,
+                "confiance": 0.7, "quote_found": True, "verified": True,
+                "structured_params": {},
+            })
+            added += 1
+            if added >= 12:
+                return
 
 
 def _add_caution(tender: dict, requirements: list[dict], pages: list[Page]) -> None:

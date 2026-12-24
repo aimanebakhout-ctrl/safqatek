@@ -1,0 +1,73 @@
+{
+  "source": "https://apdn.ma/appeloffre/doc/CPS-RC_37-15.pdf",
+  "titre": "APDN DCT/AMENAG-SOUK JEBHA/CH/37-15 - Souk hebdomadaire Jebha (95 pages)",
+  "requirements": [
+    {
+      "page": 5,
+      "mots": "cautionnement provisoire",
+      "eliminatoire": true,
+      "params": {
+        "required_doc_type": "caution_provisoire",
+        "caution_amount_mad": 160000
+      }
+    },
+    {
+      "page": 79,
+      "mots": "situation fiscale régulière",
+      "eliminatoire": true,
+      "params": {
+        "required_doc_type": "attestation_fiscale"
+      }
+    },
+    {
+      "page": 80,
+      "mots": "attestation de la CNSS",
+      "eliminatoire": true,
+      "params": {
+        "required_doc_type": "attestation_cnss"
+      }
+    },
+    {
+      "page": 80,
+      "mots": "caution personnelle et solidaire",
+      "eliminatoire": true,
+      "params": {
+        "required_doc_type": "caution_provisoire"
+      }
+    },
+    {
+      "page": 80,
+      "mots": "registre de commerce",
+      "eliminatoire": true,
+      "params": {
+        "required_doc_type": "registre_commerce"
+      }
+    },
+    {
+      "page": 80,
+      "mots": "Classe : 2",
+      "eliminatoire": true,
+      "params": {
+        "required_qualification": {
+          "classe": "2",
+          "secteur": "A2 ou 5"
+        }
+      }
+    },
+    {
+      "page": 80,
+      "mots": "bordereaux de CNSS des trois derniers mois",
+      "eliminatoire": false
+    },
+    {
+      "page": 83,
+      "mots": "Références des travaux similaires",
+      "eliminatoire": false
+    },
+    {
+      "page": 84,
+      "mots": "moins de 60 points",
+      "eliminatoire": true
+    }
+  ]
+}

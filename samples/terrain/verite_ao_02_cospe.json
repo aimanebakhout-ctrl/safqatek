@@ -1,0 +1,55 @@
+{
+  "source": "https://tanmia.ma/wp-content/uploads/2025/03/DAO_-fourniture-papeterie_bureau_COSPEMaroc.pdf",
+  "titre": "COSPE_MA_001/2025 - Fourniture bureau & visibilité (22 pages)",
+  "requirements": [
+    {
+      "page": 3,
+      "mots": "14.04.2025",
+      "eliminatoire": true
+    },
+    {
+      "page": 4,
+      "mots": "Formulaire de participation",
+      "eliminatoire": true
+    },
+    {
+      "page": 4,
+      "mots": "Questionnaire fournisseur",
+      "eliminatoire": true
+    },
+    {
+      "page": 4,
+      "mots": "Déclaration sur les normes éthiques",
+      "eliminatoire": true
+    },
+    {
+      "page": 4,
+      "mots": "registre de commerce",
+      "eliminatoire": true,
+      "params": {
+        "required_doc_type": "registre_commerce"
+      }
+    },
+    {
+      "page": 4,
+      "mots": "attestation fiscale",
+      "eliminatoire": true,
+      "params": {
+        "required_doc_type": "attestation_fiscale"
+      }
+    },
+    {
+      "page": 13,
+      "mots": "minimum 90 jours",
+      "eliminatoire": false
+    },
+    {
+      "page": 15,
+      "mots": "au moins 2 Références",
+      "eliminatoire": false,
+      "params": {
+        "min_count": 2
+      }
+    }
+  ]
+}

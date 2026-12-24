@@ -57,9 +57,12 @@ Les réponses du LLM sont gardées dans `data/cache` (`LLM_CACHE=true`) ; la pur
 ## Répétition de la démo
 
 ```bash
-python -m scripts.rehearse samples/cps_demo_fictif.pdf
+python -m scripts.rehearse_http 10 8765
 ```
-Enchaîne 10 fois l'analyse, la matrice et les exports. Ne remplace pas la répétition à l'écran.
+Enchaîne 10 fois le parcours complet sur HTTP (serveur `uvicorn`, la commande exacte du `CMD`
+Docker) : démo pré-calculée, upload, analyse, matrice, écarts, trame et exports PDF/DOCX.
+Voir `docs/DOCKER.md` et `samples/terrain/rapports/repetitions.json`. Ne remplace pas la
+répétition à l'écran ni `docker compose up --build` sur la machine de démo.
 
 ## Organisation
 
@@ -74,6 +77,8 @@ Enchaîne 10 fois l'analyse, la matrice et les exports. Ne remplace pas la rép�
 | `app/pdf_export.py` | Export PDF de secours sans bibliothèques système (PyMuPDF) |
 | `docs/CONFORMITE.md` | Couverture du cahier des charges |
 | `docs/ROADMAP.md` | Ce qui reste à faire |
+| `docs/DOCKER.md`, `docs/TERRAIN.md` | Déploiement Compose, protocole utilisateurs réels |
+| `samples/terrain/` | AO réels archivés, scans, vérité terrain et rapports |
 
 Documentation interactive de l'API : http://localhost:8000/docs (nécessite Internet).
 

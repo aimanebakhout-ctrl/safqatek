@@ -235,3 +235,20 @@ def test_noise_and_cross_window_duplicates_are_removed():
     assert any("cautionnement provisoire" in t for t in texts)
     assert any("attestation fiscale" in t for t in texts)
     assert any("CNSS" in t for t in texts)
+
+
+def test_explicit_elimination_clause_is_recovered_with_its_source():
+    quote = "Tout concurrent ayant obtenu une note technique inférieure à 50/100 sera éliminé."
+    answer = json.dumps({"tender": {}, "requirements": [], "criteres_attribution": []})
+
+    class Silent:
+        name = "llm"
+
+        def extract(self, _pages):
+            return answer
+
+    result = extraction.extract(Silent(), [Page(1, "Note technique.\n" + quote, "natif")])
+    assert len(result["requirements"]) == 1
+    line = result["requirements"][0]
+    assert line["eliminatoire"] and line["verified"]
+    assert line["page"] == 1 and line["extrait_source"] == quote

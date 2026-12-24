@@ -1,0 +1,40 @@
+{
+  "attendues": 8,
+  "trouvees": 19,
+  "precision": 0.421,
+  "rappel": 1.0,
+  "parametres_corrects": "2/3",
+  "eliminatoires_oubliees": [],
+  "manquees": [],
+  "taux_extraits_non_confirmes": 0.053,
+  "date_limite": {
+    "valeur": "2025-04-14T12:00",
+    "page": 3,
+    "extrait": "Date limite de soumission des offres (réception, non date d’envoi) 14.04.2025 12:00",
+    "verifie": true
+  },
+  "mode": "llm",
+  "duree_s": 0.2,
+  "pages": 22,
+  "extraits_total": 19,
+  "sans_source": 0,
+  "eliminatoires_non_ignorees": 6,
+  "titre": "COSPE_MA_001/2025 - Fourniture bureau & visibilité (22 pages)",
+  "fichier": "ao_02_cospe_ma_001_2025_22p.pdf",
+  "truth": "verite_ao_02_cospe.json",
+  "pipeline_status": "termine",
+  "pipeline_mode": "llm",
+  "pipeline_duree_s": 0.54,
+  "pipeline_erreur": "",
+  "matrix_http": 200,
+  "matrix_lignes": 19,
+  "export_pdf": [
+    200,
+    19171,
+    "%PDF-"
+  ],
+  "export_docx": [
+    200,
+    39036
+  ]
+}

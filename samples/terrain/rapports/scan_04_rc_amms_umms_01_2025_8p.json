@@ -1,0 +1,41 @@
+{
+  "attendues": 8,
+  "trouvees": 9,
+  "precision": 0.667,
+  "rappel": 0.75,
+  "parametres_corrects": "1/5",
+  "eliminatoires_oubliees": [
+    "CNSS",
+    "registre de commerce"
+  ],
+  "manquees": [
+    "CNSS",
+    "registre de commerce"
+  ],
+  "taux_extraits_non_confirmes": 0.111,
+  "date_limite": null,
+  "mode": "llm",
+  "duree_s": 37.0,
+  "pages": 8,
+  "extraits_total": 9,
+  "sans_source": 0,
+  "eliminatoires_non_ignorees": 3,
+  "titre": "RC AMMS - Appel d'offres n° UMMS/01/2025 - Matériel médical (8 pages)",
+  "fichier": "scan_04_rc_amms_umms_01_2025_8p.pdf",
+  "truth": "verite_scan_04_rc_amms.json",
+  "pipeline_status": "termine",
+  "pipeline_mode": "llm",
+  "pipeline_duree_s": 37.2,
+  "pipeline_erreur": "",
+  "matrix_http": 200,
+  "matrix_lignes": 9,
+  "export_pdf": [
+    200,
+    10673,
+    "%PDF-"
+  ],
+  "export_docx": [
+    200,
+    38151
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "source": "https://tanmia.ma/wp-content/uploads/2025/07/20250702_RC_AMMS_UMM_Radiologie.pdf",
+  "titre": "RC AMMS - Appel d'offres n° UMMS/01/2025 - Matériel médical (8 pages)",
+  "requirements": [
+    {
+      "page": 4,
+      "mots": "situation fiscale régulière",
+      "eliminatoire": true,
+      "params": {
+        "required_doc_type": "attestation_fiscale"
+      }
+    },
+    {
+      "page": 4,
+      "mots": "CNSS",
+      "eliminatoire": true,
+      "params": {
+        "required_doc_type": "attestation_cnss"
+      }
+    },
+    {
+      "page": 4,
+      "mots": "cautionnement provisoire",
+      "eliminatoire": true,
+      "params": {
+        "required_doc_type": "caution_provisoire"
+      }
+    },
+    {
+      "page": 4,
+      "mots": "registre de commerce",
+      "eliminatoire": true,
+      "params": {
+        "required_doc_type": "registre_commerce"
+      }
+    },
+    {
+      "page": 5,
+      "mots": "attestations de références",
+      "eliminatoire": false,
+      "params": {
+        "max_age_years": 5
+      }
+    },
+    {
+      "page": 5,
+      "mots": "chiffre d'affaires",
+      "eliminatoire": false
+    },
+    {
+      "page": 7,
+      "mots": "quatre-vingt-dix jours",
+      "eliminatoire": false
+    },
+    {
+      "page": 8,
+      "mots": "inférieure à 50/100",
+      "eliminatoire": true
+    }
+  ]
+}

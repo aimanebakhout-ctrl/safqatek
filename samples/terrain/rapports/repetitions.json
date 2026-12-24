@@ -1,0 +1,34 @@
+{
+  "objectif": "Section 13 CDC v1.1 : démonstration complète sans erreur 10 fois de suite",
+  "date": "2026-12-24",
+  "methode": "scripts/rehearse_http.py : uvicorn app.main:app (commande exacte du CMD Dockerfile), requêtes HTTP réelles, base SQLite temporaire par série",
+  "verifications_par_essai": [
+    "GET / et /ui/tenders/1",
+    "GET /tenders/1/status, /requirements, /matrix, /gaps, /page/2",
+    "GET /tenders/1/export (PDF %PDF) et format=docx (PK)",
+    "POST /tenders (upload PDF), attente status=termine",
+    "GET /ui/tenders/{id}, /matrix, /gaps, /export PDF et DOCX, POST /outline"
+  ],
+  "series": [
+    {
+      "nom": "demo_precalculee (équivalent Vercel, sans LLM ni OCR)",
+      "reussis": 10,
+      "total": 10,
+      "duree_totale_s": 13.22,
+      "mode": "demo"
+    },
+    {
+      "nom": "llm_groq_avec_cache",
+      "reussis": 10,
+      "total": 10,
+      "duree_totale_s": 12.57,
+      "duree_par_essai_s": [1.49, 1.15, 1.25, 1.24, 1.33, 1.25, 1.23, 1.2, 1.21, 1.22],
+      "mode": "llm"
+    }
+  ],
+  "docker": {
+    "compose_build_execute": false,
+    "raison": "Aucun démon Docker sur cette machine Windows (Docker Desktop absent, WSL2 non installé, téléchargement de l'installateur ~620 Mo à ~66 Ko/s et élévation admin requise).",
+    "a_faire_sur_machine_de_demo": "docker compose up --build puis python -m scripts.rehearse_http 10 8765"
+  }
+}

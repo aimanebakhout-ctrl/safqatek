@@ -32,6 +32,10 @@ MAX_TRIES = 6
 MAX_WAIT_S = 90
 
 
+class QuotaTooLarge(RuntimeError):
+    """The provider refused the request because of its per-minute token quota."""
+
+
 def post_with_retry(url: str, **kwargs) -> httpx.Response:
     """Wait and retry on a per-minute rate limit (429). Longer limits are reported."""
     for attempt in range(1, MAX_TRIES + 1):
@@ -46,7 +50,7 @@ def post_with_retry(url: str, **kwargs) -> httpx.Response:
             raise RuntimeError(f"Quota LLM épuisé : réessayer dans {wait / 60:.0f} min.")
         time.sleep(wait)
     if response.status_code == 413:
-        raise RuntimeError("Requête trop grande pour le quota LLM : réduire WINDOW_SIZE.")
+        raise QuotaTooLarge("Requête trop grande pour le quota LLM : réduire WINDOW_SIZE.")
     response.raise_for_status()
     return response
 
