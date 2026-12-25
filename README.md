@@ -44,7 +44,7 @@ revérifiées sur les pages du PDF avant enregistrement. Le lien `/ui/tenders/1`
 directement la matrice, les écarts, la trame du mémoire, le journal et les exports, sans clé
 LLM et sans dépendre d'un stockage persistant (utile sur Vercel où `/tmp` est éphémère).
 
-`ALLOWED_HOSTS` doit inclure le domaine public (ex. `ALLOWED_HOSTS=safqatek.vercel.app`).
+`ALLOWED_HOSTS` doit inclure le domaine public (ex. `ALLOWED_HOSTS=safqatek-seven.vercel.app`, production du projet Vercel `safqatek` — voir `docs/VERCEL.md`).
 
 ## Mesurer et purger
 

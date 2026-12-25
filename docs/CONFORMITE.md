@@ -86,4 +86,4 @@ par passages successifs ; son premier passage complet sans cache n'a pas été c
 |---|---|
 | 3 à 5 utilisateurs réels | Protocole + questionnaire prêts dans `docs/TERRAIN.md` ; profils proches de leurs entreprises |
 | Mesure avant/après | Chronométrer aussi le travail manuel ; publier les mesures avec `n = 3 à 5`, sans extrapolation |
-| Variables LLM sur Vercel | À renseigner dans le compte Vercel (aucune clé API dans le dépôt) ; valeurs exactes dans `docs/VERCEL.md` |
+| Variables LLM sur Vercel | **Fait** : projet Vercel `safqatek` lié au dépôt, 8 variables configurées, déploiement automatique sur `main` ; production `https://safqatek-seven.vercel.app` vérifiée (voir `docs/VERCEL.md`) |

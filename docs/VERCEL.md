@@ -1,7 +1,22 @@
 # Déploiement sur Vercel
 
-Le dépôt `aimanebakhout-ctrl/safqatek` peut être importé directement dans un compte Vercel
-(**Add New → Project → Import Git Repository**). Ne jamais écrire de clé API dans le dépôt.
+Le dépôt `aimanebakhout-ctrl/safqatek` est lié au projet Vercel **`safqatek`**
+(compte `aimanebakhout-ctrl`, plan Hobby, framework FastAPI) ; tout push sur `main`
+redéploie automatiquement la production. Ne jamais écrire de clé API dans le dépôt.
+
+## Déploiement en place
+
+- URL de production : **https://safqatek-seven.vercel.app**
+- Les 8 variables ci-dessous sont configurées dans le projet (valeurs sensibles non
+  recopiées ici). `LLM_API_KEY` est une clé Groq ; en cas de fuite ou de collage dans une
+  conversation, la révoquer et la remplacer dans **Settings → Environment Variables**.
+- `https://safqatek-aimanebakhout-ctrl.vercel.app` renvoie vers la page de connexion Vercel
+  (alias non exploitable) et `https://safqatek.vercel.app` appartient à un autre compte :
+  utiliser `safqatek-seven.vercel.app`.
+- Vérifié le 2026-12-25 sur la production : `GET /` 200, `/tenders/1/status`
+  `termine` / `mode=precalcule`, matrice 5 lignes, exports PDF (`%PDF-`) et DOCX (`PK`)
+  200, upload de `samples/cps_demo_fictif.pdf` → `202`, statut `termine` en ~4 s en
+  `mode=llm`, matrice 4 lignes, exports 200.
 
 ## Variables d'environnement (Production)
 
