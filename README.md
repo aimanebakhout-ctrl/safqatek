@@ -77,7 +77,7 @@ répétition à l'écran ni `docker compose up --build` sur la machine de démo.
 | `app/pdf_export.py` | Export PDF de secours sans bibliothèques système (PyMuPDF) |
 | `docs/CONFORMITE.md` | Couverture du cahier des charges |
 | `docs/ROADMAP.md` | Ce qui reste à faire |
-| `docs/DOCKER.md`, `docs/TERRAIN.md` | Déploiement Compose, protocole utilisateurs réels |
+| `docs/DOCKER.md`, `docs/TERRAIN.md`, `docs/VERCEL.md` | Déploiement Compose, protocole utilisateurs réels, variables Vercel |
 | `samples/terrain/` | AO réels archivés, scans, vérité terrain et rapports |
 
 Documentation interactive de l'API : http://localhost:8000/docs (nécessite Internet).
