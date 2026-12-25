@@ -381,8 +381,9 @@ def extract(provider, pages: list[Page], on_progress=lambda done, total: None,
 
 
 _ELIMINATION = re.compile(
-    r"(?:sera|seront|est|sont|sous peine de)\s+(?:éliminé[es]?|rejeté[es]?|écarté[es]?)"
-    r"|(?:élimination|rejet)\s+systématique", re.I)
+    r"(?:sera|seront|est|sont)\s+(?:éliminé[es]?|rejeté[es]?|écarté[es]?|exclu[es]?)"
+    r"|sous peine d(?:'|e\s+)(?:élimination|rejet|écartement|exclusion)"
+    r"|(?:élimination|rejet|exclusion)\s+systématique", re.I)
 _BIDDER = re.compile(r"\b(?:concurrent|candidat|soumissionnaire|offre|dossier|plis?)\b", re.I)
 
 
@@ -409,10 +410,13 @@ def _add_eliminatory_sentences(requirements: list[dict], pages: list[Page]) -> N
             if not verification.verify_quote(sentence, page.text):
                 continue
             norm = verification.normalize(sentence)
-            if any(r["page"] == page.num and norm
-                   and (fuzz.partial_ratio(norm, verification.normalize(r["extrait_source"])) >= 85
-                        or fuzz.partial_ratio(verification.normalize(r["extrait_source"]), norm) >= 85)
-                   for r in requirements):
+            matching = [r for r in requirements if r["page"] == page.num and norm
+                        and (fuzz.partial_ratio(norm, verification.normalize(r["extrait_source"])) >= 85
+                             or fuzz.partial_ratio(verification.normalize(r["extrait_source"]), norm) >= 85)]
+            if matching:
+                # The sentence was extracted, but the LLM forgot it is eliminatory.
+                for requirement in matching:
+                    requirement["eliminatoire"] = True
                 continue
             requirements.append({
                 "categorie": "technique", "texte": sentence, "page": page.num,

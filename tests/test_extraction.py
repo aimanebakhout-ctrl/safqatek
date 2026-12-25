@@ -252,3 +252,26 @@ def test_explicit_elimination_clause_is_recovered_with_its_source():
     line = result["requirements"][0]
     assert line["eliminatoire"] and line["verified"]
     assert line["page"] == 1 and line["extrait_source"] == quote
+
+
+def test_elimination_clause_marks_existing_requirement_instead_of_duplicating():
+    quote = "Le cautionnement provisoire est fixé à 20 000,00 DH, sous peine d'écartement de l'offre."
+    answer = json.dumps({
+        "tender": {},
+        "requirements": [{
+            "categorie": "financier", "texte": quote, "eliminatoire": False,
+            "source": {"page": 1, "extrait": quote}, "confiance": 0.9,
+            "structured_params": {"required_doc_type": "caution_provisoire"},
+        }],
+        "criteres_attribution": [],
+    })
+
+    class Provider:
+        name = "llm"
+
+        def extract(self, _pages):
+            return answer
+
+    result = extraction.extract(Provider(), [Page(1, "Article 4.\n" + quote, "natif")])
+    assert len(result["requirements"]) == 1
+    assert result["requirements"][0]["eliminatoire"] is True
