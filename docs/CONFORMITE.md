@@ -1,11 +1,11 @@
 # Conformité au cahier des charges v1.1
 
 **Le code couvre les fonctions ; la recette automatisée de la section 13 est exécutée sur
-2 appels d'offres réels de tailles différentes + 1 scan, du PDF à l'export, et validée
-sur Docker Compose.**
-Un 3ᵉ AO réel (95 pages) est archivé avec sa vérité terrain, mais son évaluation complète
-a été bloquée par le quota du fournisseur LLM (voir ci-dessous). Restent à réaliser par
-l'équipe : les sessions avec 3 à 5 utilisateurs réels et la mesure avant/après.
+3 appels d'offres réels de tailles différentes (8, 22 et 95 pages) + 1 scan, du PDF à
+l'export, et validée sur Docker Compose.**
+Restent à réaliser par l'équipe : les sessions avec 3 à 5 utilisateurs réels et la mesure
+avant/après. Les limites de qualité mesurées (rappel sur le dossier de 95 pages et sur le
+scan) sont détaillées ci-dessous.
 
 ## Fait dans le code
 
@@ -39,7 +39,7 @@ Archives, vérité terrain relevée à la main et rapports détaillés dans `sam
 |---|---:|---:|---:|---:|---:|---|---|---|---|
 | `ao_01` RC AMMS UMMS/01/2025 | 8 | 0,667 | 1,000 | 4/5 | 0,083 | 0 / 5 | non renseignée dans l'AO | 0 | 200 / 200 |
 | `ao_02` COSPE_MA_001/2025 | 22 | 0,421 | 1,000 | 2/3 | 0,053 | 0 / 6 | `2025-04-14T12:00` (vérifiée) | 0 | 200 / 200 |
-| `ao_03` APDN Souk Jebha 37-15 | 95 | **non mesuré (quota LLM)** | — | — | — | — | — | — | — |
+| `ao_03` APDN Souk Jebha 37-15 | 95 | 0,208 | 0,556 | 5/7 | 0,125 | 2 / 7 (`situation fiscale régulière`, `moins de 60 points`) | absente du PDF | 0 | 200 / 200 |
 | `scan_04` (image seule, dérivé de `ao_01`) | 8 | 0,667 | 0,750 | 1/5 | 0,111 | 2 / 6 (`CNSS`, `registre de commerce`) | non renseignée dans l'AO | 0 | 200 / 200 |
 
 Méthode : Groq `openai/gpt-oss-120b` via l'API compatible OpenAI, `WINDOW_SIZE=5` avec
@@ -50,19 +50,22 @@ retrouvées / exigences extraites ; « rappel » = retrouvées / attendues.
 
 Durées d'un premier passage **sans cache** : 151 s (`ao_01`, 8 p.), 34,4 s (`ao_02`, 22 p.),
 141,9 s (`scan_04`, 8 p. avec OCR). Avec cache chaud : 0,1–0,2 s pour les AO natifs,
-37 s pour le scan (OCR rejoué à chaque lecture).
+37 s pour le scan (OCR rejoué à chaque lecture), 10,4 s pour `ao_03` (95 p., cache constitué
+par passages successifs ; son premier passage complet sans cache n'a pas été chronométré).
 
 **Écarts honnêtes** :
-- `ao_03` (95 p.) est archivé avec sa vérité terrain de 9 exigences, mais le palier gratuit
-  Groq plafonne à 8 000 tokens/minute (`413`) puis applique un `429` avec `retry-after`
-  de 20 à 45 min : le passage complet n'a pas pu aboutir. Les fenêtres déjà calculées sont
-  en cache ; il suffit de relancer `TERRAIN_ONLY=ao_03_apdn_souk_jebha_37_15_95p.pdf`
-  avec `run_terrain.py` dès que le quota sera rétabli (ou avec une clé à palier supérieur).
-- Sur les 2 AO natifs mesurés, toutes les exigences éliminatoires de la vérité terrain sont détectées.
+- `ao_03` (95 p.) est désormais **mesuré** (précision 0,208, rappel 0,556, 5/7 paramètres,
+  2 éliminatoires oubliées sur 7, 0 sans source, exports PDF/DOCX 200). Le palier gratuit
+  Groq plafonne à 8 000 tokens/minute (`413`, découpage adaptatif) et applique des `429`
+  avec `retry-after` longs ; le cache par fenêtre a permis d'aboutir, mais la couverture
+  reste faible sur ce dossier long : 4 exigences sur 9 manquent
+  (`situation fiscale régulière`, `bordereaux de CNSS des trois derniers mois`,
+  `Références des travaux similaires`, `moins de 60 points`).
+- Sur les 2 AO natifs courts, toutes les exigences éliminatoires de la vérité terrain sont détectées.
 - Sur le scan reconstitué, 2 exigences éliminatoires (`CNSS`, `registre de commerce`) sont
   manquées : l'OCR sur pages inclinées et bruitées reste le point faible. Ce scan est un
   **dérivé image-seul d'un AO réel** (0 caractère natif), pas un original papier scanné.
-- Aucune exigence publiée sans source (`sans_source = 0` sur les 3 dossiers mesurés).
+- Aucune exigence publiée sans source (`sans_source = 0` sur les 4 dossiers mesurés).
 - Sur Vercel, Tesseract/OCR n'est pas disponible ; la démonstration `mode="precalcule"`
   (`samples/demo_extraction.json`) n'en a pas besoin.
 
@@ -83,4 +86,4 @@ Durées d'un premier passage **sans cache** : 151 s (`ao_01`, 8 p.), 34,4 s (`ao
 |---|---|
 | 3 à 5 utilisateurs réels | Protocole + questionnaire prêts dans `docs/TERRAIN.md` ; profils proches de leurs entreprises |
 | Mesure avant/après | Chronométrer aussi le travail manuel ; publier les mesures avec `n = 3 à 5`, sans extrapolation |
-| Variables LLM sur Vercel | À renseigner par l'ami (aucune clé API dans le dépôt public) |
+| Variables LLM sur Vercel | À renseigner dans le compte Vercel (aucune clé API dans le dépôt) ; valeurs exactes dans `docs/VERCEL.md` |

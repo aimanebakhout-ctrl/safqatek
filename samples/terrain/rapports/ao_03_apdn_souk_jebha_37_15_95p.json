@@ -1,0 +1,43 @@
+{
+  "attendues": 9,
+  "trouvees": 24,
+  "precision": 0.208,
+  "rappel": 0.556,
+  "parametres_corrects": "5/7",
+  "eliminatoires_oubliees": [
+    "situation fiscale régulière",
+    "moins de 60 points"
+  ],
+  "manquees": [
+    "situation fiscale régulière",
+    "bordereaux de CNSS des trois derniers mois",
+    "Références des travaux similaires",
+    "moins de 60 points"
+  ],
+  "taux_extraits_non_confirmes": 0.125,
+  "date_limite": null,
+  "mode": "llm",
+  "duree_s": 10.4,
+  "pages": 95,
+  "extraits_total": 24,
+  "sans_source": 0,
+  "eliminatoires_non_ignorees": 5,
+  "titre": "APDN DCT/AMENAG-SOUK JEBHA/CH/37-15 - Souk hebdomadaire Jebha (95 pages)",
+  "fichier": "ao_03_apdn_souk_jebha_37_15_95p.pdf",
+  "truth": "verite_ao_03_apdn.json",
+  "pipeline_status": "termine",
+  "pipeline_mode": "llm",
+  "pipeline_duree_s": 15.78,
+  "pipeline_erreur": "",
+  "matrix_http": 200,
+  "matrix_lignes": 27,
+  "export_pdf": [
+    200,
+    23499,
+    "%PDF-"
+  ],
+  "export_docx": [
+    200,
+    39524
+  ]
+}
