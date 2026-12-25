@@ -7,4 +7,5 @@ data/
 # Never commit real client documents
 *.pdf
 !samples/cps_demo_fictif.pdf
+!samples/demo_jury_safqatek.pdf
 !samples/terrain/*.pdf
