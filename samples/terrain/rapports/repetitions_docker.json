@@ -1,0 +1,25 @@
+{
+  "cible": "conteneur Docker safqatek-safqatek-1 (docker compose up --build)",
+  "url": "http://127.0.0.1:8000",
+  "commande": "REHEARSE_URL=http://127.0.0.1:8000 python -m scripts.rehearse_http 10 8765",
+  "date": "2026-12-25",
+  "reussis": 10,
+  "total": 10,
+  "duree_totale_s": 15.68,
+  "essais": [
+    {"essai": 1, "duree_s": 1.46, "mode": "llm"},
+    {"essai": 2, "duree_s": 1.57, "mode": "llm"},
+    {"essai": 3, "duree_s": 1.41, "mode": "llm"},
+    {"essai": 4, "duree_s": 1.45, "mode": "llm"},
+    {"essai": 5, "duree_s": 1.64, "mode": "llm"},
+    {"essai": 6, "duree_s": 1.86, "mode": "llm"},
+    {"essai": 7, "duree_s": 1.43, "mode": "llm"},
+    {"essai": 8, "duree_s": 1.52, "mode": "llm"},
+    {"essai": 9, "duree_s": 1.80, "mode": "llm"},
+    {"essai": 10, "duree_s": 1.54, "mode": "llm"}
+  ],
+  "verifications": {
+    "demo_precalculee": "status=mode precalcule, page /ui/tenders/1, matrice, écarts, exports PDF/DOCX 200",
+    "upload_reel": "POST /tenders (samples/cps_demo_fictif.pdf) -> mode llm, statut termine, exports 200, trame 200"
+  }
+}

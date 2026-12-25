@@ -1,12 +1,11 @@
 # Conformité au cahier des charges v1.1
 
 **Le code couvre les fonctions ; la recette automatisée de la section 13 est exécutée sur
-2 appels d'offres réels de tailles différentes + 1 scan, du PDF à l'export.**
+2 appels d'offres réels de tailles différentes + 1 scan, du PDF à l'export, et validée
+sur Docker Compose.**
 Un 3ᵉ AO réel (95 pages) est archivé avec sa vérité terrain, mais son évaluation complète
 a été bloquée par le quota du fournisseur LLM (voir ci-dessous). Restent à réaliser par
-l'équipe : les sessions avec 3 à 5 utilisateurs réels, la mesure avant/après, et
-`docker compose up --build` sur la machine de démonstration (aucun démon Docker sur la
-machine de développement).
+l'équipe : les sessions avec 3 à 5 utilisateurs réels et la mesure avant/après.
 
 ## Fait dans le code
 
@@ -29,7 +28,7 @@ machine de développement).
 | Mesure | Chronomètre et `scripts/evaluate.py` (précision, rappel, `structured_params`) |
 | Purge des données | `scripts/purge.py` |
 | Démo 10× sans erreur | Fait : **10/10** en mode `demo` et **10/10** en mode `llm` (`samples/terrain/rapports/repetitions.json`) |
-| Docker Compose | Écrit et durci (`docs/DOCKER.md`) ; `docker compose build` non exécuté ici, `CMD` testé 10× |
+| Docker Compose | Validé sur le PC de démo : `docker compose up --build` OK, conteneur `Up`, **10/10** répétitions HTTP contre le conteneur (`samples/terrain/rapports/repetitions_docker.json`) |
 
 ## Recette terrain automatisée (§13)
 
@@ -84,5 +83,4 @@ Durées d'un premier passage **sans cache** : 151 s (`ao_01`, 8 p.), 34,4 s (`ao
 |---|---|
 | 3 à 5 utilisateurs réels | Protocole + questionnaire prêts dans `docs/TERRAIN.md` ; profils proches de leurs entreprises |
 | Mesure avant/après | Chronométrer aussi le travail manuel ; publier les mesures avec `n = 3 à 5`, sans extrapolation |
-| Docker Compose : build + 10 répétitions | Sur la machine de démo : `docker compose up --build`, puis `python -m scripts.rehearse_http 10 8765` |
 | Variables LLM sur Vercel | À renseigner par l'ami (aucune clé API dans le dépôt public) |

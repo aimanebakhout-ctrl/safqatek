@@ -15,22 +15,25 @@ import httpx
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUNS = int(sys.argv[1]) if len(sys.argv) > 1 else 10
 PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 8765
-BASE = f"http://127.0.0.1:{PORT}"
+EXTERNAL = os.getenv("REHEARSE_URL", "").rstrip("/")
+BASE = EXTERNAL or f"http://127.0.0.1:{PORT}"
 
-env = os.environ.copy()
-env["DATA_DIR"] = os.getenv("REHEARSE_DATA") or tempfile.mkdtemp(prefix="safqatek_rehearse_")
-os.makedirs(env["DATA_DIR"], exist_ok=True)
-env["ALLOWED_HOSTS"] = "127.0.0.1,localhost"
-if env.get("LLM_API_KEY") and env.get("LLM_MODEL"):
-    env["LLM_PROVIDER"] = "openai"
-    env["LLM_CACHE"] = "true"
-else:
-    env["LLM_PROVIDER"] = "demo"
+proc = None
+if not EXTERNAL:
+    env = os.environ.copy()
+    env["DATA_DIR"] = os.getenv("REHEARSE_DATA") or tempfile.mkdtemp(prefix="safqatek_rehearse_")
+    os.makedirs(env["DATA_DIR"], exist_ok=True)
+    env["ALLOWED_HOSTS"] = "127.0.0.1,localhost"
+    if env.get("LLM_API_KEY") and env.get("LLM_MODEL"):
+        env["LLM_PROVIDER"] = "openai"
+        env["LLM_CACHE"] = "true"
+    else:
+        env["LLM_PROVIDER"] = "demo"
 
-proc = subprocess.Popen(
-    [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(PORT)],
-    cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-)
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", str(PORT)],
+        cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+    )
 results = []
 try:
     with httpx.Client(base_url=BASE, timeout=120) as client:
@@ -81,11 +84,12 @@ try:
             results.append({"essai": run, "duree_s": elapsed, "mode": status["mode"]})
             print(f"Essai {run}/{RUNS} OK en {elapsed} s (mode={status['mode']})", flush=True)
 finally:
-    proc.terminate()
-    try:
-        proc.wait(timeout=10)
-    except subprocess.TimeoutExpired:
-        proc.kill()
+    if proc is not None:
+        proc.terminate()
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
 
 report = {"reussis": len(results), "total": RUNS,
           "duree_totale_s": round(sum(r["duree_s"] for r in results), 2),
