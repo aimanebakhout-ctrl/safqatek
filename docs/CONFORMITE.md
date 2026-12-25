@@ -19,7 +19,7 @@ scan) sont détaillées ci-dessous.
 | Sources de l'en-tête et des critères | Fait |
 | Forme de la caution (R4) | Fait pour bancaire, chèque, espèces |
 | Taux d'extraits non confirmés | Fait (application et `scripts/evaluate.py`) |
-| Règles R1 à R7, avec tests | Fait (57 tests `pytest`) |
+| Règles R1 à R7, avec tests | Fait (58 tests `pytest`) |
 | 2 profils de test, formulaire, suppression | Fait |
 | Matrice, écarts, validation humaine, journal | Fait |
 | Trame du mémoire | Fait, remplie par le code (voir écarts) |
