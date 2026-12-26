@@ -46,6 +46,16 @@ LLM et sans dépendre d'un stockage persistant (utile sur Vercel où `/tmp` est 
 
 `ALLOWED_HOSTS` doit inclure le domaine public (ex. `ALLOWED_HOSTS=safqatek-seven.vercel.app`, production du projet Vercel `safqatek` — voir `docs/VERCEL.md`).
 
+### PDF de test RC + CPS (fictif, 5 pages)
+
+`samples/cps_rc_demo_realiste.pdf` (généré par `python -m scripts.make_cps_rc_demo`) est un
+appel d'offres fictif `01/2027/DEMO` avec RC et CPS en texte natif sélectionnable. Il reprend
+le jeu d'exigences de la démo : attestation fiscale et attestation CNSS de moins d'un an,
+cautionnement provisoire de 20 000,00 DH éliminatoire, 2 références ≥ 500 000 DH sur 5 ans,
+formation des utilisateurs, et critères du mémoire technique 40/30/30. Résultat attendu en
+analyse LLM : 5 exigences, 0 extrait non confirmé, 3 critères vérifiés et 5 lignes de matrice
+par profil.
+
 ## Mesurer et purger
 
 ```bash
