@@ -8,4 +8,5 @@ data/
 *.pdf
 !samples/cps_demo_fictif.pdf
 !samples/demo_jury_safqatek.pdf
+!samples/cps_rc_demo_realiste.pdf
 !samples/terrain/*.pdf
